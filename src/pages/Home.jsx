@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import { Star, MessageCircle, Check } from 'lucide-react'
 import { WHATSAPP_NUMBER } from '../siteConfig.js'
+import Reveal from '../components/Reveal.jsx'
+import RingsMark from '../components/RingsMark.jsx'
+import CardShowcase from '../components/CardShowcase.jsx'
+import WaslaCard from '../components/WaslaCard.jsx'
+import Benefits from '../components/Benefits.jsx'
 
 const Instagram = ({ size = 24, ...props }) => (
   <svg
@@ -32,6 +37,16 @@ const STRINGS = {
     seePricing: 'Voir les tarifs',
     previewLabel: "Aperçu de la page que vos clients voient",
     previewCta: 'Laissez-nous un avis sur Google',
+    card: {
+      titleA: 'Une carte. Un ',
+      titleHighlight: 'tap',
+      titleB: '.',
+      text: "Noire d'un côté, claire de l'autre. Posée sur le comptoir ou sur la table, elle ouvre votre page en un tap.",
+      models: { noir: 'Noir', blanc: 'Blanc', or: 'Or' },
+      note: 'Le modèle Noir est la carte standard. Blanc et Or sont des aperçus de finitions.',
+      hint: 'Touchez la carte pour la retourner.',
+      flip: 'Retourner la carte',
+    },
     howTitle: 'Comment ça marche',
     steps: [
       ['Le client tape', "Il pose son téléphone sur la carte, ou scanne le QR code. Aucune application à installer."],
@@ -45,6 +60,7 @@ const STRINGS = {
       ],
     ],
     bizTitle: "Ce que ça change pour votre établissement",
+    bizHighlight: 'change',
     benefits: [
       ['Un avis en quelques secondes', "Le chemin le plus court vers votre fiche Google : un tap, puis le formulaire d'avis. Plus besoin d'expliquer comment faire."],
       ['Une ligne directe avec le manager', 'Chaque client peut aussi écrire un message privé. Vous recevez ses remarques directement dans votre espace.'],
@@ -130,6 +146,16 @@ const STRINGS = {
     seePricing: 'See pricing',
     previewLabel: 'Preview of the page your customers see',
     previewCta: 'Review us on Google',
+    card: {
+      titleA: 'One card. One ',
+      titleHighlight: 'tap',
+      titleB: '.',
+      text: 'Black on one side, light on the other. Placed on the counter or a table, it opens your page in one tap.',
+      models: { noir: 'Black', blanc: 'White', or: 'Gold' },
+      note: 'The Black model is the standard card. White and Gold are previews of possible finishes.',
+      hint: 'Tap the card to flip it.',
+      flip: 'Flip the card',
+    },
     howTitle: 'How it works',
     steps: [
       ['The customer taps', 'They hold their phone to the card, or scan the QR code. No app to install.'],
@@ -143,6 +169,7 @@ const STRINGS = {
       ],
     ],
     bizTitle: 'What it changes for your venue',
+    bizHighlight: 'changes',
     benefits: [
       ['A review in seconds', 'The shortest path to your Google listing: one tap, then the review form. No need to explain how.'],
       ['A direct line to the manager', 'Every customer can also write a private note. You receive their comments straight in your area.'],
@@ -228,6 +255,19 @@ const detectLang = () => {
   }
 }
 
+// Tunisian Derja lines for the benefits section (same order as the benefits)
+const DERJA = {
+  title: 'شنوّة تبدّل في بلاصتك؟',
+  items: [
+    'تاب وخلاص',
+    'قولها للمدير مباشرة',
+    'الأرقام قدّامك',
+    'الفريق كامل معاك',
+    'بدّل بلاصتها كيما تحب',
+    'الإنستا والواتساب في بلاصة وحدة',
+  ],
+}
+
 const waLink = (text) => `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`
 
 const BARS = [30, 45, 38, 60, 52, 75, 68, 90, 64, 80, 55, 70, 95, 85]
@@ -235,7 +275,7 @@ const BARS = [30, 45, 38, 60, 52, 75, 68, 90, 64, 80, 55, 70, 95, 85]
 function Section({ id, className = '', children }) {
   return (
     <section id={id} className={`scroll-mt-20 ${className}`}>
-      <div className="max-w-6xl mx-auto px-6 md:px-12">{children}</div>
+      <Reveal className="max-w-6xl mx-auto px-6 md:px-12">{children}</Reveal>
     </section>
   )
 }
@@ -251,12 +291,13 @@ export default function Home() {
   }
 
   return (
-    <div id="top" className="min-h-screen bg-page text-ink">
+    <div id="top" className="site min-h-screen bg-page text-ink">
       {/* Header */}
       <header className="sticky top-0 z-40 bg-page/85 backdrop-blur border-b border-line">
         <div className="max-w-6xl mx-auto px-6 md:px-12 h-16 flex items-center justify-between gap-4">
-          <a href="#top" className="text-lg font-semibold tracking-tight">
-            Wasla NFC
+          <a href="#top" className="inline-flex items-center gap-2.5 text-lg font-semibold tracking-tight">
+            <RingsMark animate className="w-9 h-[21px]" />
+            <span>Wasla NFC</span>
           </a>
           <nav className="hidden lg:flex items-center gap-7 text-sm text-mute">
             {Object.entries(t.nav).map(([key, label]) => (
@@ -328,6 +369,11 @@ export default function Home() {
         </div>
       </Section>
 
+      {/* The card */}
+      <Section id="card" className="pb-16 md:pb-24">
+        <CardShowcase t={t.card} />
+      </Section>
+
       {/* How it works */}
       <Section id="how" className="py-16 md:py-24 border-t border-line">
         <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-12">{t.howTitle}</h2>
@@ -345,17 +391,14 @@ export default function Home() {
       </Section>
 
       {/* For your business */}
-      <div className="bg-soft border-y border-line">
+      <div className="card-stage text-paper relative overflow-hidden">
         <Section id="business" className="py-16 md:py-24">
-          <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-12 max-w-2xl">{t.bizTitle}</h2>
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-10">
-            {t.benefits.map(([title, text]) => (
-              <div key={title} className="border-t border-ink pt-4 space-y-2">
-                <h3 className="font-semibold tracking-tight">{title}</h3>
-                <p className="text-mute leading-relaxed text-sm">{text}</p>
-              </div>
-            ))}
-          </div>
+          <Benefits
+            title={t.bizTitle}
+            highlight={t.bizHighlight}
+            derjaTitle={DERJA.title}
+            items={t.benefits.map(([title, text], i) => ({ title, text, derja: DERJA.items[i] }))}
+          />
         </Section>
       </div>
 
@@ -403,9 +446,14 @@ export default function Home() {
             <h2 className="text-3xl md:text-4xl font-semibold tracking-tight">{t.personalTitle}</h2>
             <p className="text-mute text-lg leading-relaxed">{t.personalText}</p>
           </div>
-          <a href={waLink(t.personalMsg)} target="_blank" rel="noopener noreferrer" className="btn-primary self-start md:self-auto">
-            {t.personalCta}
-          </a>
+          <div className="flex flex-col items-start md:items-center gap-8">
+            <div className="w-60 md:w-72">
+              <WaslaCard model="noir" autoFlip={false} label={t.card.flip} />
+            </div>
+            <a href={waLink(t.personalMsg)} target="_blank" rel="noopener noreferrer" className="btn-primary">
+              {t.personalCta}
+            </a>
+          </div>
         </div>
       </Section>
 
@@ -420,7 +468,7 @@ export default function Home() {
           {t.packs.map((p) => (
             <div
               key={p.id}
-              className={`rounded-3xl p-7 flex flex-col gap-6 ${
+              className={`rounded-3xl p-7 flex flex-col gap-6 transition duration-300 hover:-translate-y-1 ${
                 p.highlight ? 'bg-ink text-paper' : 'bg-paper border border-line'
               }`}
             >
