@@ -6,6 +6,7 @@ import RingsMark from '../components/RingsMark.jsx'
 import CardShowcase from '../components/CardShowcase.jsx'
 import WaslaCard from '../components/WaslaCard.jsx'
 import Benefits from '../components/Benefits.jsx'
+import Highlight from '../components/Highlight.jsx'
 
 const Instagram = ({ size = 24, ...props }) => (
   <svg
@@ -31,9 +32,10 @@ const STRINGS = {
     nav: { how: 'Fonctionnement', business: 'Pour vous', personal: 'Cartes personnelles', pricing: 'Tarifs', faq: 'FAQ' },
     client: 'Espace client',
     order: 'Commander',
-    heroTitle: 'Un tap, un avis Google.',
+    heroTitle: 'Un tap. Toutes vos connexions.',
+    heroHighlight: 'connexions',
     heroText:
-      'Des cartes NFC et des QR codes pour les cafés et restaurants. Vos clients laissent un avis en quelques secondes, et vous voyez ce qui marche.',
+      'Des cartes NFC et des QR codes pour les cafés et restaurants. Avis Google, Instagram, WhatsApp, messages privés : tout est sur une seule page, à un tap. Et vous voyez ce qui marche.',
     seePricing: 'Voir les tarifs',
     previewLabel: "Aperçu de la page que vos clients voient",
     previewCta: 'Laissez-nous un avis sur Google',
@@ -134,15 +136,16 @@ const STRINGS = {
       ['Comment accéder à mes résultats ?', "Nous créons pour vous un accès sécurisé à l'espace client, consultable sur téléphone ou ordinateur."],
       ['Et la livraison ?', 'Nous confirmons le délai et les frais avec vous sur WhatsApp au moment de la commande.'],
     ],
-    footer: 'Cartes NFC et QR codes pour les avis Google.',
+    footer: 'Cartes NFC et QR codes pour connecter vos clients.',
   },
   en: {
     nav: { how: 'How it works', business: 'For you', personal: 'Personal cards', pricing: 'Pricing', faq: 'FAQ' },
     client: 'Owner area',
     order: 'Order',
-    heroTitle: 'One tap, one Google review.',
+    heroTitle: 'One tap. Every connection.',
+    heroHighlight: 'connection',
     heroText:
-      'NFC cards and QR codes for cafés and restaurants. Your customers leave a review in seconds, and you see what works.',
+      'NFC cards and QR codes for cafés and restaurants. Google reviews, Instagram, WhatsApp, private notes: everything on one page, one tap away. And you see what works.',
     seePricing: 'See pricing',
     previewLabel: 'Preview of the page your customers see',
     previewCta: 'Review us on Google',
@@ -243,7 +246,7 @@ const STRINGS = {
       ['How do I access my results?', 'We create a secure login for you to the owner area, available on phone or computer.'],
       ['What about delivery?', 'We confirm the delay and the cost with you on WhatsApp when you order.'],
     ],
-    footer: 'NFC cards and QR codes for Google reviews.',
+    footer: 'NFC cards and QR codes to connect with your customers.',
   },
 }
 
@@ -321,23 +324,47 @@ export default function Home() {
       </header>
 
       {/* Hero */}
+      <div className="card-stage text-paper relative overflow-hidden">
       <Section className="py-16 md:py-28">
-        <div className="grid md:grid-cols-2 gap-14 items-center">
-          <div className="space-y-7">
-            <h1 className="text-5xl md:text-7xl font-semibold tracking-tight leading-[1.02]">{t.heroTitle}</h1>
-            <p className="text-mute text-lg leading-relaxed max-w-md">{t.heroText}</p>
+        <div className="relative grid md:grid-cols-2 gap-14 items-center">
+          <svg
+            className="pointer-events-none absolute -right-24 top-1/2 -translate-y-1/2 w-[34rem] h-[34rem] opacity-90 hidden md:block"
+            viewBox="0 0 400 400"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              className="arc-draw"
+              pathLength="1"
+              d="M 30 290 A 190 190 0 1 1 340 330"
+              stroke="#F5C400"
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+          </svg>
+          <div className="relative z-10 space-y-7">
+            <h1 className="text-5xl md:text-7xl font-semibold tracking-tight leading-[1.02]">
+              <Highlight text={t.heroTitle} word={t.heroHighlight} />
+            </h1>
+            <p className="text-paper/70 text-lg leading-relaxed max-w-md">{t.heroText}</p>
             <div className="flex flex-wrap gap-3">
-              <a href="#pricing" className="btn-primary">
+              <a
+                href="#pricing"
+                className="inline-flex items-center justify-center rounded-full bg-gold text-ink px-5 py-2.5 text-sm font-semibold transition hover:-translate-y-px hover:shadow-[0_0_0_1px_#F5C400,0_12px_28px_-12px_rgba(245,196,0,0.7)]"
+              >
                 {t.seePricing}
               </a>
-              <a href="/owner" className="btn-ghost px-5! py-2.5! text-sm!">
+              <a
+                href="/owner"
+                className="inline-flex items-center justify-center rounded-full border border-paper/30 text-paper px-5 py-2.5 text-sm font-semibold transition hover:border-gold"
+              >
                 {t.client}
               </a>
             </div>
           </div>
 
-          <div className="w-full max-w-sm mx-auto">
-            <div className="panel rounded-[2rem] p-7 space-y-5">
+          <div className="relative z-10 w-full max-w-sm mx-auto">
+            <div className="card-float panel rounded-[2rem] p-7 space-y-5 text-ink shadow-[0_40px_80px_-30px_rgba(245,196,0,0.28)]">
               <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-semibold shadow-md bg-[#D97706] text-black">
                 CE
               </div>
@@ -364,13 +391,14 @@ export default function Home() {
                 </div>
               </div>
             </div>
-            <p className="text-xs text-mute text-center mt-4">{t.previewLabel}</p>
+            <p className="text-xs text-paper/50 text-center mt-6">{t.previewLabel}</p>
           </div>
         </div>
       </Section>
+      </div>
 
       {/* The card */}
-      <Section id="card" className="pb-16 md:pb-24">
+      <Section id="card" className="pt-16 md:pt-24 pb-16 md:pb-24">
         <CardShowcase t={t.card} />
       </Section>
 

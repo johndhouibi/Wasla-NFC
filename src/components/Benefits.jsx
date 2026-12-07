@@ -1,18 +1,7 @@
+import Highlight from './Highlight.jsx'
 import { ReviewArt, ChatArt, ChartArt, TeamArt, SwapArt, NetworksArt } from './BenefitArt.jsx'
 
 const ARTS = [ReviewArt, ChatArt, ChartArt, TeamArt, SwapArt, NetworksArt]
-
-function Highlight({ text, word }) {
-  const i = text.indexOf(word)
-  if (i < 0) return text
-  return (
-    <>
-      {text.slice(0, i)}
-      <span className="text-gold">{word}</span>
-      {text.slice(i + word.length)}
-    </>
-  )
-}
 
 export default function Benefits({ title, highlight, derjaTitle, items }) {
   return (
