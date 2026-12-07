@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { Star, MessageCircle, Check } from 'lucide-react'
+import { Star, MessageCircle, Check, Smartphone, MousePointerClick, BarChart3 } from 'lucide-react'
 import { WHATSAPP_NUMBER } from '../siteConfig.js'
 import Reveal from '../components/Reveal.jsx'
 import RingsMark from '../components/RingsMark.jsx'
 import CardShowcase from '../components/CardShowcase.jsx'
 import WaslaCard from '../components/WaslaCard.jsx'
 import Benefits from '../components/Benefits.jsx'
-import Highlight from '../components/Highlight.jsx'
+import Highlight, { Mark } from '../components/Highlight.jsx'
 
 const Instagram = ({ size = 24, ...props }) => (
   <svg
@@ -50,6 +50,7 @@ const STRINGS = {
       flip: 'Retourner la carte',
     },
     howTitle: 'Comment ça marche',
+    howHighlight: 'marche',
     steps: [
       ['Le client tape', "Il pose son téléphone sur la carte, ou scanne le QR code. Aucune application à installer."],
       [
@@ -72,48 +73,56 @@ const STRINGS = {
       ['Vos réseaux au même endroit', 'Instagram et WhatsApp sont à un tap, sur la même page que votre avis Google.'],
     ],
     dashTitle: 'Un tableau de bord que votre équipe comprend',
+    dashHighlight: 'comprend',
     dashText:
       'Taps par jour, clics vers Google, conversion, résultats par équipier et messages privés. Sur téléphone comme sur ordinateur, avec un accès sécurisé pour vous seul.',
     dashLabels: ['Taps', 'Clics Google', 'Conversion'],
     dashNote: 'Exemple de tableau de bord. Chiffres fictifs, pour illustration.',
     personalBadge: 'Bientôt',
     personalTitle: 'Cartes de visite NFC personnelles',
+    personalHighlight: 'personnelles',
     personalText:
       'Votre carte de visite en un tap : vos réseaux, votre WhatsApp, votre portfolio. Design personnalisé, modifiable à tout moment. En préparation.',
     personalCta: "Me prévenir à l'ouverture",
     personalMsg: "Bonjour Wasla NFC, je souhaite être prévenu(e) de l'ouverture des cartes de visite NFC personnelles.",
-    pricingTitle: 'Tarifs',
+    pricingTitle: 'Des tarifs simples, sans surprise.',
+    pricingHighlight: 'simples',
     pricingText: 'Paiement unique pour les cartes et la mise en place. La première année du tableau de bord est incluse.',
     packs: [
       {
         id: 'Start',
         forWho: 'Un petit café',
         price: '99',
-        features: ['3 cartes NFC avec QR code', 'Mise en place avec votre fiche Google', 'Espace client : 12 mois inclus'],
+        cards: 3,
+        features: ['3 cartes NFC avec QR code', 'Mise en place : fiche Google, Instagram, WhatsApp', 'Espace client : 12 mois inclus'],
       },
       {
         id: 'Pro',
         forWho: 'Un restaurant avec des tables',
         price: '229',
-        features: ['8 cartes NFC avec QR code', 'Mise en place avec votre fiche Google', 'Espace client : 12 mois inclus'],
+        cards: 8,
+        features: ['8 cartes NFC avec QR code', 'Mise en place : fiche Google, Instagram, WhatsApp', 'Espace client : 12 mois inclus'],
         highlight: true,
       },
       {
         id: 'Studio',
         forWho: 'Un grand établissement ou une terrasse',
         price: '399',
+        cards: 15,
         features: ['15 cartes NFC avec QR code', 'Votre logo et vos couleurs imprimés', 'Espace client : 12 mois inclus'],
       },
     ],
     chain: 'Plusieurs établissements ? Un seul tableau de bord pour tous. Demandez un devis.',
     choose: 'Choisir ce pack',
+    recommended: 'Recommandé',
     currency: 'DT',
-    notes: [
-      "Après la première année : 120 DT par an et par établissement. Vos cartes continuent d'ouvrir votre page.",
-      'Option 2 ans : 220 DT au lieu de 240 DT.',
-      'Carte supplémentaire : 25 DT. Remplacement d\'une carte perdue : 12 DT.',
+    extras: [
+      { big: '120', unit: 'DT par an', text: "Après la première année, par établissement. Vos cartes continuent d'ouvrir votre page." },
+      { big: '220', unit: 'DT pour 2 ans', text: "Au lieu de 240 DT, si vous payez deux ans d'avance." },
+      { big: '25', unit: 'DT la carte', text: "Carte supplémentaire. Remplacement d'une carte perdue : 12 DT." },
     ],
     orderTitle: 'Commander',
+    orderHighlight: 'Commander',
     orderText:
       "Remplissez ce formulaire : il ouvre WhatsApp avec votre demande déjà écrite. Nous confirmons avec vous le prix, la livraison et la mise en place.",
     fName: 'Votre nom',
@@ -128,6 +137,7 @@ const STRINGS = {
         f.message ? `\nMessage : ${f.message}` : ''
       }`,
     faqTitle: 'Questions fréquentes',
+    faqHighlight: 'fréquentes',
     faq: [
       ['Faut-il une application ?', "Non. Vos clients posent leur téléphone sur la carte ou scannent le QR code avec l'appareil photo. Le tap fonctionne sur la plupart des téléphones récents, et le QR code sert de solution de secours."],
       ["Garantissez-vous plus d'avis ?", "Nous ne promettons aucun nombre d'avis. Nous rendons le geste simple pour chaque client, sans le filtrer ni le récompenser, comme l'exigent les règles de Google."],
@@ -160,6 +170,7 @@ const STRINGS = {
       flip: 'Flip the card',
     },
     howTitle: 'How it works',
+    howHighlight: 'works',
     steps: [
       ['The customer taps', 'They hold their phone to the card, or scan the QR code. No app to install.'],
       [
@@ -182,48 +193,56 @@ const STRINGS = {
       ['Your networks in one place', 'Instagram and WhatsApp are one tap away, on the same page as your Google review.'],
     ],
     dashTitle: 'A dashboard your team understands',
+    dashHighlight: 'understands',
     dashText:
       'Taps per day, Google clicks, conversion, results per crew member and private messages. On phone or computer, with secure access for you alone.',
     dashLabels: ['Taps', 'Google clicks', 'Conversion'],
     dashNote: 'Sample dashboard. Fictional numbers, for illustration.',
     personalBadge: 'Coming soon',
     personalTitle: 'Personal NFC business cards',
+    personalHighlight: 'Personal',
     personalText:
       'Your business card in one tap: your networks, your WhatsApp, your portfolio. Custom design, editable any time. In preparation.',
     personalCta: 'Notify me at launch',
     personalMsg: 'Hello Wasla NFC, I would like to be notified when personal NFC business cards launch.',
-    pricingTitle: 'Pricing',
+    pricingTitle: 'Simple pricing, no surprises.',
+    pricingHighlight: 'Simple',
     pricingText: 'One payment for the cards and the setup. The first year of the dashboard is included.',
     packs: [
       {
         id: 'Start',
         forWho: 'A small café',
         price: '99',
-        features: ['3 NFC cards with QR code', 'Setup with your Google listing', 'Owner area: 12 months included'],
+        cards: 3,
+        features: ['3 NFC cards with QR code', 'Setup: Google listing, Instagram, WhatsApp', 'Owner area: 12 months included'],
       },
       {
         id: 'Pro',
         forWho: 'A restaurant with tables',
         price: '229',
-        features: ['8 NFC cards with QR code', 'Setup with your Google listing', 'Owner area: 12 months included'],
+        cards: 8,
+        features: ['8 NFC cards with QR code', 'Setup: Google listing, Instagram, WhatsApp', 'Owner area: 12 months included'],
         highlight: true,
       },
       {
         id: 'Studio',
         forWho: 'A large venue or terrace',
         price: '399',
+        cards: 15,
         features: ['15 NFC cards with QR code', 'Your logo and colors printed', 'Owner area: 12 months included'],
       },
     ],
     chain: 'Several venues? One dashboard for all of them. Ask for a quote.',
     choose: 'Choose this pack',
+    recommended: 'Recommended',
     currency: 'TND',
-    notes: [
-      'After the first year: 120 TND per year per venue. Your cards keep opening your page.',
-      '2-year option: 220 TND instead of 240 TND.',
-      'Extra card: 25 TND. Replacement of a lost card: 12 TND.',
+    extras: [
+      { big: '120', unit: 'TND per year', text: 'After the first year, per venue. Your cards keep opening your page.' },
+      { big: '220', unit: 'TND for 2 years', text: 'Instead of 240 TND, when you pay two years upfront.' },
+      { big: '25', unit: 'TND per card', text: 'Extra card. Replacement of a lost card: 12 TND.' },
     ],
     orderTitle: 'Order',
+    orderHighlight: 'Order',
     orderText:
       'Fill in this form: it opens WhatsApp with your request already written. We confirm the price, delivery and setup with you.',
     fName: 'Your name',
@@ -238,6 +257,7 @@ const STRINGS = {
         f.message ? `\nMessage: ${f.message}` : ''
       }`,
     faqTitle: 'Frequently asked questions',
+    faqHighlight: 'asked',
     faq: [
       ['Do customers need an app?', 'No. They hold their phone to the card or scan the QR code with the camera. The tap works on most recent phones, and the QR code is the backup.'],
       ['Do you guarantee more reviews?', 'We promise no number of reviews. We make the action easy for every customer, without filtering or rewarding it, as Google’s rules require.'],
@@ -404,17 +424,27 @@ export default function Home() {
 
       {/* How it works */}
       <Section id="how" className="py-16 md:py-24 border-t border-line">
-        <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-12">{t.howTitle}</h2>
-        <div className="grid md:grid-cols-3 gap-10">
-          {t.steps.map(([title, text], i) => (
-            <div key={title} className="space-y-3">
-              <span className="w-9 h-9 rounded-full border border-line grid place-items-center text-sm font-semibold">
-                {i + 1}
-              </span>
-              <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
-              <p className="text-mute leading-relaxed">{text}</p>
-            </div>
-          ))}
+        <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-14">
+          <Mark text={t.howTitle} word={t.howHighlight} />
+        </h2>
+        <div className="relative grid md:grid-cols-3 gap-12 md:gap-10">
+          <div className="hidden md:block absolute top-7 left-[3.75rem] right-[34%] h-px bg-line">
+            <span className="line-draw block h-px bg-gold" />
+          </div>
+          {t.steps.map(([title, text], i) => {
+            const Icon = [Smartphone, MousePointerClick, BarChart3][i]
+            return (
+              <div key={title} className="stagger relative space-y-4" style={{ '--i': i }}>
+                <span className="relative grid place-items-center w-14 h-14 rounded-2xl bg-ink text-gold">
+                  {i === 0 && <span className="ripple absolute inset-0 rounded-2xl border border-gold" />}
+                  <Icon className="w-6 h-6" />
+                </span>
+                <p className="text-sm text-mute tabular-nums">0{i + 1}</p>
+                <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
+                <p className="text-mute leading-relaxed">{text}</p>
+              </div>
+            )
+          })}
         </div>
       </Section>
 
@@ -434,7 +464,9 @@ export default function Home() {
       <Section className="py-16 md:py-24">
         <div className="grid md:grid-cols-2 gap-12 items-center">
           <div className="space-y-5">
-            <h2 className="text-3xl md:text-4xl font-semibold tracking-tight">{t.dashTitle}</h2>
+            <h2 className="text-3xl md:text-4xl font-semibold tracking-tight">
+              <Mark text={t.dashTitle} word={t.dashHighlight} />
+            </h2>
             <p className="text-mute text-lg leading-relaxed max-w-md">{t.dashText}</p>
           </div>
           <div>
@@ -450,12 +482,16 @@ export default function Home() {
                 </div>
                 <div className="rounded-2xl bg-ink text-paper p-4">
                   <p className="text-xs text-paper/60">{t.dashLabels[2]}</p>
-                  <p className="text-2xl font-semibold tabular-nums mt-1">58%</p>
+                  <p className="text-2xl font-semibold tabular-nums mt-1 text-gold">58%</p>
                 </div>
               </div>
               <div className="flex items-end gap-1.5 h-28">
                 {BARS.map((h, i) => (
-                  <div key={i} className="flex-1 bg-ink rounded-t" style={{ height: `${h}%` }} />
+                  <div
+                    key={i}
+                    className={`bar-grow flex-1 rounded-t ${i === BARS.length - 1 ? 'bg-gold' : 'bg-ink'}`}
+                    style={{ height: `${h}%`, animationDelay: `${i * 0.12}s` }}
+                  />
                 ))}
               </div>
             </div>
@@ -471,7 +507,9 @@ export default function Home() {
             <span className="inline-block rounded-full bg-ink text-paper text-xs font-semibold px-3 py-1">
               {t.personalBadge}
             </span>
-            <h2 className="text-3xl md:text-4xl font-semibold tracking-tight">{t.personalTitle}</h2>
+            <h2 className="text-3xl md:text-4xl font-semibold tracking-tight">
+              <Mark text={t.personalTitle} word={t.personalHighlight} />
+            </h2>
             <p className="text-mute text-lg leading-relaxed">{t.personalText}</p>
           </div>
           <div className="flex flex-col items-start md:items-center gap-8">
@@ -486,75 +524,128 @@ export default function Home() {
       </Section>
 
       {/* Pricing */}
-      <Section id="pricing" className="py-16 md:py-24 border-t border-line">
-        <div className="max-w-2xl mb-12 space-y-3">
-          <h2 className="text-3xl md:text-4xl font-semibold tracking-tight">{t.pricingTitle}</h2>
-          <p className="text-mute text-lg leading-relaxed">{t.pricingText}</p>
-        </div>
-
-        <div className="grid md:grid-cols-3 gap-6 items-stretch">
-          {t.packs.map((p) => (
-            <div
-              key={p.id}
-              className={`rounded-3xl p-7 flex flex-col gap-6 transition duration-300 hover:-translate-y-1 ${
-                p.highlight ? 'bg-ink text-paper' : 'bg-paper border border-line'
-              }`}
+      <div className="card-stage text-paper relative overflow-hidden">
+        <Section id="pricing" className="py-16 md:py-24">
+          <div className="relative">
+            <svg
+              className="pointer-events-none absolute -left-44 -top-44 w-[34rem] h-[34rem] opacity-80 hidden md:block"
+              viewBox="0 0 400 400"
+              fill="none"
+              aria-hidden="true"
             >
-              <div>
-                <h3 className="text-xl font-semibold tracking-tight">{p.id}</h3>
-                <p className={`text-sm mt-1 ${p.highlight ? 'text-paper/60' : 'text-mute'}`}>{p.forWho}</p>
-              </div>
-              <p className="flex items-baseline gap-1.5">
-                <span className="text-5xl font-semibold tracking-tight tabular-nums">{p.price}</span>
-                <span className={`text-sm ${p.highlight ? 'text-paper/60' : 'text-mute'}`}>{t.currency}</span>
+              <path
+                className="arc-draw"
+                pathLength="1"
+                d="M 40 300 A 190 190 0 1 1 330 330"
+                stroke="#F5C400"
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+            </svg>
+
+            <div className="relative z-10 max-w-2xl mb-14">
+              <h2 className="text-4xl md:text-5xl font-semibold tracking-tight leading-[1.05]">
+                <Highlight text={t.pricingTitle} word={t.pricingHighlight} />
+              </h2>
+              <p lang="ar" dir="rtl" className="font-arabic text-gold text-2xl mt-4" style={{ textAlign: 'left' }}>
+                قدّاش؟
               </p>
-              <ul className="space-y-2.5 text-sm flex-1">
-                {p.features.map((f) => (
-                  <li key={f} className="flex items-start gap-2.5">
-                    <Check className="w-4 h-4 mt-0.5 shrink-0" />
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
+              <p className="text-paper/70 text-lg leading-relaxed mt-4">{t.pricingText}</p>
+            </div>
+
+            <div className="relative z-10 grid md:grid-cols-3 gap-5 items-stretch">
+              {t.packs.map((p, i) => (
+                <div
+                  key={p.id}
+                  style={{ '--i': i }}
+                  className={`stagger relative rounded-3xl p-7 flex flex-col gap-6 transition duration-300 hover:-translate-y-1 ${
+                    p.highlight
+                      ? 'bg-paper text-ink ring-2 ring-gold shadow-[0_30px_70px_-30px_rgba(245,196,0,0.45)]'
+                      : 'bg-white/[0.04] border border-white/10 text-paper hover:border-gold/60'
+                  }`}
+                >
+                  {p.highlight && (
+                    <span className="absolute -top-3 left-7 rounded-full bg-gold text-ink text-xs font-semibold px-3 py-1">
+                      {t.recommended}
+                    </span>
+                  )}
+                  <div>
+                    <h3 className="text-xl font-semibold tracking-tight">{p.id}</h3>
+                    <p className={`text-sm mt-1 ${p.highlight ? 'text-mute' : 'text-paper/60'}`}>{p.forWho}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5" aria-hidden="true">
+                    {Array.from({ length: p.cards }).map((_, k) => (
+                      <span
+                        key={k}
+                        className={`block w-6 h-4 rounded-[4px] ${p.highlight ? 'bg-ink' : 'bg-black border border-white/30'}`}
+                      />
+                    ))}
+                  </div>
+                  <p className="flex items-baseline gap-1.5">
+                    <span className="text-5xl font-semibold tracking-tight tabular-nums">{p.price}</span>
+                    <span className={`text-sm ${p.highlight ? 'text-mute' : 'text-paper/60'}`}>{t.currency}</span>
+                  </p>
+                  <ul className="space-y-2.5 text-sm flex-1">
+                    {p.features.map((f) => (
+                      <li key={f} className="flex items-start gap-2.5">
+                        <Check className={`w-4 h-4 mt-0.5 shrink-0 ${p.highlight ? 'text-ink' : 'text-gold'}`} />
+                        <span>{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <a
+                    href="#order"
+                    onClick={() => setForm((f) => ({ ...f, pack: p.id }))}
+                    className={`inline-flex items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold transition hover:-translate-y-px ${
+                      p.highlight
+                        ? 'bg-ink text-paper hover:bg-ink-soft'
+                        : 'bg-gold text-ink hover:shadow-[0_0_0_1px_#F5C400,0_12px_28px_-12px_rgba(245,196,0,0.7)]'
+                    }`}
+                  >
+                    {t.choose}
+                  </a>
+                </div>
+              ))}
+            </div>
+
+            <div className="relative z-10 mt-5 rounded-3xl border border-white/15 p-6 flex flex-wrap items-center justify-between gap-4">
+              <p className="text-paper/70">{t.chain}</p>
               <a
                 href="#order"
-                onClick={() => setForm((f) => ({ ...f, pack: p.id }))}
-                className={`inline-flex items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold transition ${
-                  p.highlight
-                    ? 'bg-paper text-ink hover:bg-soft'
-                    : 'bg-ink text-paper hover:bg-ink-soft'
-                }`}
+                onClick={() => setForm((f) => ({ ...f, pack: 'Chain' }))}
+                className="inline-flex items-center justify-center rounded-full border border-paper/30 text-paper px-4 py-2 text-xs font-semibold transition hover:border-gold"
               >
-                {t.choose}
+                {t.order}
               </a>
             </div>
-          ))}
-        </div>
 
-        <div className="mt-6 rounded-3xl border border-line p-6 flex flex-wrap items-center justify-between gap-4">
-          <p className="text-mute">{t.chain}</p>
-          <a
-            href="#order"
-            onClick={() => setForm((f) => ({ ...f, pack: 'Chain' }))}
-            className="btn-ghost"
-          >
-            {t.order}
-          </a>
-        </div>
-
-        <ul className="mt-8 space-y-2 text-sm text-mute">
-          {t.notes.map((n) => (
-            <li key={n}>{n}</li>
-          ))}
-        </ul>
-      </Section>
+            <div className="relative z-10 mt-8 grid md:grid-cols-3 gap-5">
+              {t.extras.map((x, i) => (
+                <div
+                  key={x.text}
+                  style={{ '--i': i + 3 }}
+                  className="stagger rounded-2xl border border-white/10 p-5 flex items-start gap-4"
+                >
+                  <p className="shrink-0">
+                    <span className="text-3xl font-semibold tabular-nums text-gold">{x.big}</span>
+                    <span className="block text-xs text-paper/50 mt-0.5">{x.unit}</span>
+                  </p>
+                  <p className="text-sm text-paper/70 leading-relaxed">{x.text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Section>
+      </div>
 
       {/* Order */}
       <div className="bg-soft border-y border-line">
         <Section id="order" className="py-16 md:py-24">
           <div className="grid md:grid-cols-2 gap-12 items-start">
             <div className="space-y-4">
-              <h2 className="text-3xl md:text-4xl font-semibold tracking-tight">{t.orderTitle}</h2>
+              <h2 className="text-3xl md:text-4xl font-semibold tracking-tight">
+                <Mark text={t.orderTitle} word={t.orderHighlight} />
+              </h2>
               <p className="text-mute text-lg leading-relaxed max-w-md">{t.orderText}</p>
             </div>
             <form onSubmit={submitOrder} className="panel space-y-4">
@@ -620,14 +711,17 @@ export default function Home() {
 
       {/* FAQ */}
       <Section id="faq" className="py-16 md:py-24">
-        <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-10">{t.faqTitle}</h2>
+        <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-10">
+          <Mark text={t.faqTitle} word={t.faqHighlight} />
+        </h2>
         <div className="max-w-3xl border-t border-line">
           {t.faq.map(([q, a]) => (
             <details key={q} className="group border-b border-line py-5">
               <summary className="cursor-pointer list-none flex items-center justify-between gap-6 font-medium">
                 <span>{q}</span>
-                <span className="text-mute text-xl leading-none group-open:hidden">+</span>
-                <span className="text-mute text-xl leading-none hidden group-open:inline">−</span>
+                <span className="grid place-items-center w-7 h-7 shrink-0 rounded-full border border-line text-lg leading-none transition duration-300 group-open:rotate-45 group-open:bg-gold group-open:border-gold">
+                  +
+                </span>
               </summary>
               <p className="text-mute leading-relaxed mt-3 max-w-2xl">{a}</p>
             </details>
@@ -636,17 +730,20 @@ export default function Home() {
       </Section>
 
       {/* Footer */}
-      <footer className="border-t border-line">
-        <div className="max-w-6xl mx-auto px-6 md:px-12 py-10 flex flex-wrap items-center justify-between gap-4 text-sm text-mute">
-          <div>
-            <p className="font-semibold text-ink">Wasla NFC</p>
-            <p className="mt-1">{t.footer}</p>
+      <footer className="card-stage text-paper">
+        <div className="max-w-6xl mx-auto px-6 md:px-12 py-12 flex flex-wrap items-center justify-between gap-6 text-sm text-paper/60">
+          <div className="space-y-2">
+            <span className="inline-flex items-center gap-2.5 text-paper font-semibold tracking-tight">
+              <RingsMark className="w-9 h-[21px] text-gold" />
+              Wasla NFC
+            </span>
+            <p>{t.footer}</p>
           </div>
           <div className="flex items-center gap-6">
-            <a href="/owner" className="hover:text-ink transition">
+            <a href="/owner" className="hover:text-gold transition">
               {t.client}
             </a>
-            <a href={waLink('Bonjour Wasla NFC')} target="_blank" rel="noopener noreferrer" className="hover:text-ink transition">
+            <a href={waLink('Bonjour Wasla NFC')} target="_blank" rel="noopener noreferrer" className="hover:text-gold transition">
               WhatsApp
             </a>
           </div>

@@ -2,20 +2,20 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Star, MessageCircle, Send, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import RingsMark from '../components/RingsMark.jsx';
 
 // lucide-react no longer ships brand icons, so Instagram is defined here.
-const Instagram = ({ size = 24, ...props }) => (
+const Instagram = ({ className = '' }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
-    width={size}
-    height={size}
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
     strokeWidth="2"
     strokeLinecap="round"
     strokeLinejoin="round"
-    {...props}
+    className={className}
+    aria-hidden="true"
   >
     <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
     <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
@@ -29,6 +29,9 @@ const STRINGS = {
     inactive: "Cette carte n'est pas encore activée.",
     code: 'Code',
     review: 'Laissez-nous un avis sur Google',
+    reviewSub: 'Cela prend quelques secondes',
+    followUs: 'Suivez-nous',
+    writeUs: 'Écrivez-nous',
     noteToggle: 'Envoyer un message privé au manager',
     notePlaceholder: 'Une remarque ou une suggestion pour le manager...',
     send: 'Envoyer le message',
@@ -41,6 +44,9 @@ const STRINGS = {
     inactive: 'This NFC card is not active yet.',
     code: 'Code',
     review: 'Review us on Google',
+    reviewSub: 'It only takes a few seconds',
+    followUs: 'Follow us',
+    writeUs: 'Message us',
     noteToggle: 'Send a private note to the manager',
     notePlaceholder: 'Share a quick thought or suggestion with the manager...',
     send: 'Send private note',
@@ -67,6 +73,12 @@ const luminance = (hex) => {
     .map((c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
+
+const Stage = ({ children }) => (
+  <div className="card-stage min-h-screen text-paper relative overflow-hidden flex justify-center px-4 py-10">
+    {children}
+  </div>
+);
 
 export default function CustomerTapPage() {
   const { cardCode } = useParams();
@@ -132,25 +144,33 @@ export default function CustomerTapPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-page text-mute flex items-center justify-center text-sm">{t.loading}</div>
+      <Stage>
+        <div className="relative z-10 self-center flex flex-col items-center gap-4 text-paper/70 text-sm">
+          <RingsMark animate className="w-14 h-8 text-gold" />
+          {t.loading}
+        </div>
+      </Stage>
     );
   }
 
   if (errorMsg || !cardData) {
     return (
-      <div className="min-h-screen bg-page text-ink flex flex-col items-center justify-center p-6 text-center">
-        <p className="text-lg font-semibold tracking-tight">{t.inactive}</p>
-        <p className="text-xs text-mute mt-2">
-          {t.code} <span className="font-mono">{cardCode}</span>
-        </p>
-      </div>
+      <Stage>
+        <div className="relative z-10 self-center text-center space-y-2">
+          <RingsMark className="w-14 h-8 text-gold mx-auto mb-4" />
+          <p className="text-lg font-semibold tracking-tight">{t.inactive}</p>
+          <p className="text-xs text-paper/50">
+            {t.code} <span className="font-mono">{cardCode}</span>
+          </p>
+        </div>
+      </Stage>
     );
   }
 
   const biz = cardData.businesses;
   const accent = biz.accent_color || '#D97706';
+  const glow = luminance(accent) > 0.12 ? accent : '#F5C400';
   const tileText = luminance(accent) > 0.4 ? '#000000' : '#ffffff';
-  const starColor = luminance(accent) > 0.2 ? accent : '#ffffff';
 
   const googleReviewUrl = biz.google_place_id
     ? `https://search.google.com/local/writereview?placeid=${encodeURIComponent(biz.google_place_id)}`
@@ -174,61 +194,99 @@ export default function CustomerTapPage() {
     setNoteText('');
   };
 
+  const tileClass =
+    'group flex flex-col items-start gap-4 rounded-3xl border border-white/12 bg-white/[0.05] p-5 transition duration-300 hover:-translate-y-1 hover:border-gold/70 active:scale-[0.99]';
+
   return (
-    <div className="min-h-screen bg-page text-ink flex items-center justify-center px-4 py-8">
-      <div className="panel w-full max-w-md rounded-[2rem] p-7 space-y-7 relative">
+    <Stage>
+      {/* gold arc drawing itself behind the venue mark */}
+      <svg
+        className="pointer-events-none absolute left-1/2 -translate-x-1/2 -top-24 w-[44rem] max-w-none h-[44rem] opacity-80"
+        viewBox="0 0 400 400"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path
+          className="arc-draw-anim"
+          pathLength="1"
+          d="M 30 300 A 190 190 0 1 1 370 300"
+          stroke={glow}
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+      </svg>
+
+      <div className="relative z-10 w-full max-w-md flex flex-col items-center">
         <button
           type="button"
           onClick={() => setLang((l) => (l === 'fr' ? 'en' : 'fr'))}
-          className="btn-ghost absolute top-5 right-5 px-3! py-1!"
+          className="self-end rounded-full border border-white/20 bg-white/5 px-3 py-1 text-xs font-semibold text-paper/80 transition hover:border-gold hover:text-paper"
         >
           {lang === 'fr' ? 'EN' : 'FR'}
         </button>
 
-        {/* Header */}
-        <div className="space-y-3 pt-2">
+        {/* venue mark with the tap ripple */}
+        <div className="relative mt-8 w-20 h-20 grid place-items-center">
+          <span className="tap-burst absolute inset-0 rounded-full border-2" style={{ borderColor: glow }} />
+          <span className="ripple absolute inset-0 rounded-full border" style={{ borderColor: glow }} />
+          <span className="ripple d2 absolute inset-0 rounded-full border" style={{ borderColor: glow }} />
+          <span className="ripple d3 absolute inset-0 rounded-full border" style={{ borderColor: glow }} />
           <div
-            className="w-16 h-16 rounded-2xl flex items-center justify-center text-2xl font-semibold shadow-md"
+            className="pop-in relative w-20 h-20 rounded-[1.6rem] grid place-items-center text-2xl font-semibold shadow-[0_20px_50px_-15px_rgba(245,196,0,0.45)]"
             style={{ backgroundColor: accent, color: tileText }}
           >
             {biz.name.slice(0, 2).toUpperCase()}
           </div>
-          <div>
-            {biz.city && <p className="text-sm text-mute">{biz.city}</p>}
-            <h1 className="text-3xl font-semibold tracking-tight leading-tight">{biz.name}</h1>
-          </div>
-          {biz.tagline && <p className="text-mute leading-relaxed">{biz.tagline}</p>}
         </div>
 
-        {/* Primary action: Google review */}
+        <div className="enter text-center mt-7 space-y-2" style={{ '--i': 0 }}>
+          {biz.city && <p className="text-sm text-paper/55">{biz.city}</p>}
+          <h1 className="text-4xl font-semibold tracking-tight leading-tight">{biz.name}</h1>
+          {biz.tagline && <p className="text-paper/65 leading-relaxed max-w-xs mx-auto">{biz.tagline}</p>}
+        </div>
+
+        {/* Google review: the main action */}
         <a
           href={googleReviewUrl}
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => trackEvent(biz.id, cardData.id, 'google_click')}
-          className="w-full rounded-2xl bg-ink text-paper py-5 px-5 flex flex-col items-center gap-2 transition hover:bg-ink-soft active:scale-[0.99]"
+          className="enter relative mt-9 w-full rounded-3xl bg-gold text-ink py-6 px-5 flex flex-col items-center gap-2.5 transition duration-300 hover:-translate-y-1 hover:shadow-[0_25px_60px_-20px_rgba(245,196,0,0.7)] active:scale-[0.99]"
+          style={{ '--i': 2 }}
         >
-          <span className="flex items-center gap-1">
-            {[...Array(5)].map((_, idx) => (
-              <Star key={idx} className="w-4 h-4" style={{ fill: starColor, color: starColor }} />
+          <span className="shine" />
+          <span className="flex items-center gap-1.5">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Star
+                key={i}
+                className="star-pop w-6 h-6 fill-ink text-ink"
+                style={{ animationDelay: `${0.95 + i * 0.12}s` }}
+              />
             ))}
           </span>
-          <span className="text-base font-semibold tracking-tight text-center">{t.review}</span>
+          <span className="text-lg font-semibold tracking-tight text-center">{t.review}</span>
+          <span className="text-xs text-ink/65">{t.reviewSub}</span>
         </a>
 
-        {/* Secondary actions */}
+        {/* Instagram and WhatsApp */}
         {(igUrl || waUrl) && (
-          <div className={`grid gap-3 ${igUrl && waUrl ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          <div className={`mt-4 w-full grid gap-4 ${igUrl && waUrl ? 'grid-cols-2' : 'grid-cols-1'}`}>
             {igUrl && (
               <a
                 href={igUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => trackEvent(biz.id, cardData.id, 'instagram_click')}
-                className="flex items-center justify-center gap-2 rounded-2xl bg-paper border border-line py-3.5 px-4 text-sm font-medium transition hover:border-ink"
+                className={`enter ${tileClass}`}
+                style={{ '--i': 3 }}
               >
-                <Instagram className="w-4 h-4" />
-                <span>Instagram</span>
+                <span className="grid place-items-center w-12 h-12 rounded-2xl bg-white/10 text-gold transition group-hover:bg-gold group-hover:text-ink">
+                  <Instagram className="w-6 h-6" />
+                </span>
+                <span>
+                  <span className="block font-semibold tracking-tight">Instagram</span>
+                  <span className="block text-xs text-paper/55 mt-0.5">{t.followUs}</span>
+                </span>
               </a>
             )}
             {waUrl && (
@@ -237,24 +295,30 @@ export default function CustomerTapPage() {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => trackEvent(biz.id, cardData.id, 'whatsapp_click')}
-                className="flex items-center justify-center gap-2 rounded-2xl bg-paper border border-line py-3.5 px-4 text-sm font-medium transition hover:border-ink"
+                className={`enter ${tileClass}`}
+                style={{ '--i': 4 }}
               >
-                <MessageCircle className="w-4 h-4" />
-                <span>WhatsApp</span>
+                <span className="grid place-items-center w-12 h-12 rounded-2xl bg-white/10 text-gold transition group-hover:bg-gold group-hover:text-ink">
+                  <MessageCircle className="w-6 h-6" />
+                </span>
+                <span>
+                  <span className="block font-semibold tracking-tight">WhatsApp</span>
+                  <span className="block text-xs text-paper/55 mt-0.5">{t.writeUs}</span>
+                </span>
               </a>
             )}
           </div>
         )}
 
         {/* Private note */}
-        <div className="border-t border-line pt-4">
+        <div className="enter w-full mt-8 border-t border-white/10 pt-4" style={{ '--i': 5 }}>
           <button
             type="button"
             onClick={() => {
               setNoteOpen((prev) => !prev);
               setNoteSent(false);
             }}
-            className="w-full flex items-center justify-between text-sm text-mute hover:text-ink transition py-1"
+            className="w-full flex items-center justify-between text-sm text-paper/60 hover:text-paper transition py-1"
           >
             <span>{t.noteToggle}</span>
             {noteOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -263,8 +327,8 @@ export default function CustomerTapPage() {
           {noteOpen && (
             <div className="mt-3">
               {noteSent ? (
-                <div className="flex items-center gap-2 text-sm bg-soft rounded-xl p-3.5">
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <div className="flex items-center gap-2 text-sm rounded-xl border border-gold/40 bg-gold/10 p-3.5">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 text-gold" />
                   <span>{t.thanks}</span>
                 </div>
               ) : (
@@ -274,9 +338,13 @@ export default function CustomerTapPage() {
                     value={noteText}
                     onChange={(e) => setNoteText(e.target.value)}
                     placeholder={t.notePlaceholder}
-                    className="field resize-none"
+                    className="w-full resize-none rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5 text-sm text-paper placeholder:text-paper/40 outline-none transition focus:border-gold"
                   />
-                  <button type="submit" disabled={submittingNote || !noteText.trim()} className="btn-primary w-full">
+                  <button
+                    type="submit"
+                    disabled={submittingNote || !noteText.trim()}
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-gold text-ink px-5 py-2.5 text-sm font-semibold transition disabled:opacity-40"
+                  >
                     <Send className="w-3.5 h-3.5" />
                     <span>{submittingNote ? t.sending : t.send}</span>
                   </button>
@@ -286,11 +354,12 @@ export default function CustomerTapPage() {
           )}
         </div>
 
-        <div className="flex items-center justify-between text-xs text-mute">
+        <div className="enter mt-10 flex items-center gap-3 text-xs text-paper/45" style={{ '--i': 6 }}>
+          <RingsMark className="w-7 h-4 text-gold" />
           <span>Wasla NFC</span>
           <span className="font-mono">{cardData.card_code}</span>
         </div>
       </div>
-    </div>
+    </Stage>
   );
 }

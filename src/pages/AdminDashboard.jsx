@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, ExternalLink, LogOut, QrCode, Pencil, Copy, X, Download, Trash2 } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
 import { supabase } from '../lib/supabase';
+import { AuthShell, Brand, ArcBg, Kpi } from '../components/DashShell.jsx';
 
 const EMPTY_BIZ = {
   name: '',
@@ -129,7 +130,12 @@ export default function AdminDashboard() {
   );
 
   const totals = summarize(scoped);
-  const privateNotes = scoped.filter((e) => e.event_type === 'private_feedback' && e.feedback_message);
+  // The admin only reads the private messages of his own card A001.
+  // (The database enforces this too: see supabase_lockdown.sql.)
+  const a001 = cards.find((c) => c.card_code === 'A001');
+  const privateNotes = rangeEvents.filter(
+    (e) => e.event_type === 'private_feedback' && e.feedback_message && a001 && String(e.card_id) === String(a001.id)
+  );
 
   const perBusiness = businesses.map((b) => ({
     biz: b,
@@ -301,9 +307,8 @@ export default function AdminDashboard() {
 
   if (!session) {
     return (
-      <div className="min-h-screen bg-page text-ink flex items-center justify-center px-4">
-        <form onSubmit={handleLogin} className="panel w-full max-w-sm space-y-5">
-          <p className="text-sm font-semibold tracking-tight">Wasla NFC</p>
+      <AuthShell>
+        <form onSubmit={handleLogin} className="panel space-y-5 text-ink">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Operator sign in</h1>
             <p className="text-sm text-mute mt-1">Manage your clients, cards and results.</p>
@@ -329,11 +334,11 @@ export default function AdminDashboard() {
               autoComplete="current-password"
             />
           </Field>
-          <button type="submit" className="btn-primary w-full">
+          <button type="submit" className="w-full inline-flex items-center justify-center rounded-full bg-gold text-ink px-5 py-2.5 text-sm font-semibold transition hover:-translate-y-px hover:shadow-[0_12px_28px_-12px_rgba(245,196,0,0.7)]">
             Sign in
           </button>
         </form>
-      </div>
+      </AuthShell>
     );
   }
 
@@ -347,63 +352,63 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-page text-ink">
-      <div className="max-w-6xl mx-auto px-5 md:px-10 py-8 space-y-8">
-        {/* Top bar */}
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Wasla NFC Control Panel</h1>
-            <p className="text-sm text-mute mt-1">Manage clients, cards and monitor taps</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <select value={bizFilter} onChange={(e) => setBizFilter(e.target.value)} className="field-sm">
-              <option value="all">All clients</option>
-              {businesses.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-            <select value={range} onChange={(e) => setRange(e.target.value)} className="field-sm">
-              <option value="7">Last 7 days</option>
-              <option value="30">Last 30 days</option>
-              <option value="all">All time</option>
-            </select>
-            <button onClick={loadDashboardData} className="btn-ghost">
-              Refresh
-            </button>
-            <button onClick={() => supabase.auth.signOut()} className="btn-ghost">
-              <LogOut className="w-3.5 h-3.5" />
-              <span>Sign out</span>
-            </button>
-          </div>
-        </header>
-
-        {/* Toast */}
-        {notice && (
-          <div
-            className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-full px-5 py-3 text-sm font-medium shadow-xl ${
-              notice.type === 'error' ? 'bg-paper border border-danger text-danger' : 'bg-ink text-paper'
-            }`}
-          >
-            {notice.text}
-          </div>
-        )}
-
-        {/* Key numbers */}
-        <section className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-          {kpis.map((k) => (
-            <div key={k.label} className="panel p-5">
-              <p className="text-sm text-mute">{k.label}</p>
-              <p className="text-4xl font-semibold tracking-tight tabular-nums mt-2">{k.value}</p>
+      <div className="card-stage text-paper relative overflow-hidden">
+        <ArcBg />
+        <div className="relative z-10 max-w-6xl mx-auto px-5 md:px-10 pt-8 pb-12 space-y-10">
+          <header className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-4">
+              <Brand />
+              <div>
+                <h1 className="text-3xl md:text-4xl font-semibold tracking-tight">Control panel</h1>
+                <p className="text-sm text-paper/60 mt-1">Manage clients, cards and monitor taps</p>
+              </div>
             </div>
-          ))}
-          <div className="col-span-2 lg:col-span-1 rounded-3xl bg-ink text-paper p-5">
-            <p className="text-sm text-paper/60">Review conversion</p>
-            <p className="text-4xl font-semibold tracking-tight tabular-nums mt-2">{totals.rate}%</p>
-            <p className="text-xs text-paper/60 mt-1">of taps opened Google</p>
-          </div>
-        </section>
+            <div className="flex flex-wrap items-center gap-2">
+              <select value={bizFilter} onChange={(e) => setBizFilter(e.target.value)} className="field-sm">
+                <option value="all">All clients</option>
+                {businesses.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+              <select value={range} onChange={(e) => setRange(e.target.value)} className="field-sm">
+                <option value="7">Last 7 days</option>
+                <option value="30">Last 30 days</option>
+                <option value="all">All time</option>
+              </select>
+              <button onClick={loadDashboardData} className="btn-ghost">
+                Refresh
+              </button>
+              <button onClick={() => supabase.auth.signOut()} className="btn-ghost">
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Sign out</span>
+              </button>
+            </div>
+          </header>
 
+          <section className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+            {kpis.map((k, i) => (
+              <Kpi key={k.label} index={i} label={k.label} value={k.value} />
+            ))}
+            <div className="col-span-2 lg:col-span-1">
+              <Kpi gold index={4} label="Review conversion" value={`${totals.rate}%`} sub="of taps opened Google" />
+            </div>
+          </section>
+        </div>
+      </div>
+
+      {notice && (
+        <div
+          className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-full px-5 py-3 text-sm font-medium shadow-xl ${
+            notice.type === 'error' ? 'bg-paper border border-danger text-danger' : 'bg-ink text-paper'
+          }`}
+        >
+          {notice.text}
+        </div>
+      )}
+
+      <div className="max-w-6xl mx-auto px-5 md:px-10 py-10 space-y-8">
         {/* Results by client */}
         <section className="panel space-y-4">
           <h2 className="text-lg font-semibold tracking-tight">Results by client</h2>
@@ -420,7 +425,6 @@ export default function AdminDashboard() {
                     <th className="th">Conversion</th>
                     <th className="th">Instagram</th>
                     <th className="th">WhatsApp</th>
-                    <th className="th">Notes</th>
                     <th className="th"></th>
                   </tr>
                 </thead>
@@ -442,7 +446,6 @@ export default function AdminDashboard() {
                       <td className="py-3 pr-4 tabular-nums">{stats.rate}%</td>
                       <td className="py-3 pr-4 tabular-nums">{stats.instagram}</td>
                       <td className="py-3 pr-4 tabular-nums">{stats.whatsapp}</td>
-                      <td className="py-3 pr-4 tabular-nums">{stats.notes}</td>
                       <td className="py-3 text-right whitespace-nowrap">
                         <button onClick={() => startEdit(biz)} className="link-action">
                           <Pencil className="w-3 h-3" />
@@ -686,13 +689,13 @@ export default function AdminDashboard() {
 
             <section className="panel space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold tracking-tight">Private notes</h2>
+                <h2 className="text-lg font-semibold tracking-tight">Private notes (card A001)</h2>
                 <span className="text-xs font-semibold bg-ink text-paper rounded-full px-2.5 py-0.5 tabular-nums">
                   {privateNotes.length}
                 </span>
               </div>
               {privateNotes.length === 0 ? (
-                <p className="text-sm text-mute">No private notes in this period.</p>
+                <p className="text-sm text-mute">No private notes on card A001 in this period. Your clients' messages stay private to their owners.</p>
               ) : (
                 <div className="space-y-2.5">
                   {privateNotes.map((note) => (

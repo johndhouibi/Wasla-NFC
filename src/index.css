@@ -246,6 +246,73 @@ body {
   100% { left: 88%; opacity: 0; }
 }
 
+
+/* ---------- customer tap page + shared dark pages ---------- */
+.enter {
+  animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 130ms + 250ms);
+}
+.pop-in {
+  animation: pop 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) 0.15s both;
+}
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.5); }
+  to { opacity: 1; transform: scale(1); }
+}
+.arc-draw-anim {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: arc-draw 2.6s cubic-bezier(0.4, 0, 0.2, 1) 0.3s forwards;
+}
+@keyframes arc-draw {
+  to { stroke-dashoffset: 0; }
+}
+.tap-burst {
+  animation: burst 1.7s ease-out 0.1s both;
+}
+@keyframes burst {
+  0% { transform: scale(0.4); opacity: 0.9; }
+  100% { transform: scale(7); opacity: 0; }
+}
+.star-pop {
+  animation: star-pop 0.6s cubic-bezier(0.3, 1.7, 0.5, 1) both;
+}
+@keyframes star-pop {
+  from { opacity: 0; transform: scale(0) rotate(-40deg); }
+  to { opacity: 1; transform: scale(1) rotate(0); }
+}
+.shine {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.shine::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  left: 0;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: translateX(-130%) skewX(-18deg);
+  animation: shine 4.5s ease-in-out 1.6s infinite;
+}
+@keyframes shine {
+  0% { transform: translateX(-130%) skewX(-18deg); }
+  55%, 100% { transform: translateX(330%) skewX(-18deg); }
+}
+
+.line-draw {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1.8s cubic-bezier(0.4, 0, 0.2, 1) 0.4s;
+}
+.is-visible .line-draw {
+  transform: scaleX(1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1; transform: none; }
   .stagger { opacity: 1; }
@@ -253,4 +320,8 @@ body {
   .card-float, .ripple, .ring-l, .ring-r, .dot-bounce, .bar-grow, .swap-a, .swap-b, .travel, .star-lit { animation: none; }
   .card-flip { transition: none; }
   .arc-draw { stroke-dashoffset: 0; transition: none; }
+  .arc-draw-anim { stroke-dashoffset: 0; animation: none; }
+  .tap-burst { display: none; }
+  .line-draw { transform: none; transition: none; }
+  .shine { display: none; }
 }

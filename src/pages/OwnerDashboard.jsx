@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { LogOut } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { AuthShell, Brand, ArcBg, Kpi } from '../components/DashShell.jsx';
 
 const STRINGS = {
   fr: {
@@ -352,15 +353,14 @@ export default function OwnerDashboard() {
 
   if (!session) {
     return (
-      <div className="min-h-screen bg-page text-ink flex items-center justify-center px-4">
-        <form onSubmit={handleLogin} className="panel w-full max-w-sm space-y-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold tracking-tight">Wasla NFC</p>
+      <AuthShell>
+        <form onSubmit={handleLogin} className="panel space-y-5 text-ink">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
+              <p className="text-sm text-mute mt-1">{t.signInSub}</p>
+            </div>
             {langButton}
-          </div>
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
-            <p className="text-sm text-mute mt-1">{t.signInSub}</p>
           </div>
           {authError && <p className="text-sm text-danger">{authError}</p>}
           <Field label={t.email}>
@@ -383,11 +383,11 @@ export default function OwnerDashboard() {
               autoComplete="current-password"
             />
           </Field>
-          <button type="submit" className="btn-primary w-full">
+          <button type="submit" className="w-full inline-flex items-center justify-center rounded-full bg-gold text-ink px-5 py-2.5 text-sm font-semibold transition hover:-translate-y-px hover:shadow-[0_12px_28px_-12px_rgba(245,196,0,0.7)]">
             {t.signIn}
           </button>
         </form>
-      </div>
+      </AuthShell>
     );
   }
 
@@ -400,70 +400,74 @@ export default function OwnerDashboard() {
 
   return (
     <div className="min-h-screen bg-page text-ink">
-      <div className="max-w-5xl mx-auto px-5 md:px-10 py-8 space-y-8">
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">
-              {businesses.length === 1 ? businesses[0].name : t.title}
-            </h1>
-            <p className="text-sm text-mute mt-1">{session.user.email}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {businesses.length > 1 && (
-              <select value={bizFilter} onChange={(e) => setBizFilter(e.target.value)} className="field-sm">
-                <option value="all">{t.allVenues}</option>
-                {businesses.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
+      <div className="card-stage text-paper relative overflow-hidden">
+        <ArcBg />
+        <div className="relative z-10 max-w-5xl mx-auto px-5 md:px-10 pt-8 pb-12 space-y-10">
+          <header className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-4">
+              <Brand />
+              <div>
+                <h1 className="text-3xl md:text-4xl font-semibold tracking-tight">
+                  {businesses.length === 1 ? businesses[0].name : t.title}
+                </h1>
+                <p className="text-sm text-paper/60 mt-1">{session.user.email}</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {businesses.length > 1 && (
+                <select value={bizFilter} onChange={(e) => setBizFilter(e.target.value)} className="field-sm">
+                  <option value="all">{t.allVenues}</option>
+                  {businesses.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <select value={range} onChange={(e) => setRange(e.target.value)} className="field-sm">
+                <option value="7">{t.d7}</option>
+                <option value="30">{t.d30}</option>
+                <option value="all">{t.dAll}</option>
               </select>
-            )}
-            <select value={range} onChange={(e) => setRange(e.target.value)} className="field-sm">
-              <option value="7">{t.d7}</option>
-              <option value="30">{t.d30}</option>
-              <option value="all">{t.dAll}</option>
-            </select>
-            <button onClick={loadData} className="btn-ghost">
-              {t.refresh}
-            </button>
-            {langButton}
-            <button onClick={() => supabase.auth.signOut()} className="btn-ghost">
-              <LogOut className="w-3.5 h-3.5" />
-              <span>{t.signOut}</span>
-            </button>
-          </div>
-        </header>
+              <button onClick={loadData} className="btn-ghost">
+                {t.refresh}
+              </button>
+              {langButton}
+              <button onClick={() => supabase.auth.signOut()} className="btn-ghost">
+                <LogOut className="w-3.5 h-3.5" />
+                <span>{t.signOut}</span>
+              </button>
+            </div>
+          </header>
 
-        {notice && (
-          <div
-            className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-full px-5 py-3 text-sm font-medium shadow-xl ${
-              notice.type === 'error' ? 'bg-paper border border-danger text-danger' : 'bg-ink text-paper'
-            }`}
-          >
-            {notice.text}
-          </div>
-        )}
+          {businesses.length > 0 && (
+            <section className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+              {kpis.map((k, i) => (
+                <Kpi key={k.label} index={i} label={k.label} value={k.value} />
+              ))}
+              <div className="col-span-2 lg:col-span-1">
+                <Kpi gold index={4} label={t.conversion} value={`${totals.rate}%`} sub={t.conversionSub} />
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
 
+      {notice && (
+        <div
+          className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-full px-5 py-3 text-sm font-medium shadow-xl ${
+            notice.type === 'error' ? 'bg-paper border border-danger text-danger' : 'bg-ink text-paper'
+          }`}
+        >
+          {notice.text}
+        </div>
+      )}
+
+      <div className="max-w-5xl mx-auto px-5 md:px-10 py-10 space-y-8">
         {!loading && businesses.length === 0 ? (
           <div className="panel text-sm text-mute">{t.noBusiness}</div>
         ) : (
           <>
-            {/* Key numbers */}
-            <section className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-              {kpis.map((k) => (
-                <div key={k.label} className="panel p-5">
-                  <p className="text-sm text-mute">{k.label}</p>
-                  <p className="text-4xl font-semibold tracking-tight tabular-nums mt-2">{k.value}</p>
-                </div>
-              ))}
-              <div className="col-span-2 lg:col-span-1 rounded-3xl bg-ink text-paper p-5">
-                <p className="text-sm text-paper/60">{t.conversion}</p>
-                <p className="text-4xl font-semibold tracking-tight tabular-nums mt-2">{totals.rate}%</p>
-                <p className="text-xs text-paper/60 mt-1">{t.conversionSub}</p>
-              </div>
-            </section>
-
             {/* Chart */}
             <section className="panel space-y-4">
               <h2 className="text-lg font-semibold tracking-tight">{t.chartTitle}</h2>
