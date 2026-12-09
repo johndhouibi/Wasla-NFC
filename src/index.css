@@ -35,15 +35,7 @@ body {
   outline-offset: 2px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  * {
-    transition: none !important;
-    animation: none !important;
-  }
-}
+
 
 @layer components {
   .panel {
@@ -153,7 +145,7 @@ body {
   stroke-dashoffset: 1;
   transition: stroke-dashoffset 2.8s cubic-bezier(0.4, 0, 0.2, 1) 0.3s;
 }
-.is-visible .arc-draw {
+.arc-draw.in-view {
   stroke-dashoffset: 0;
 }
 
@@ -177,7 +169,7 @@ body {
 .stagger {
   opacity: 0;
 }
-.is-visible .stagger {
+.stagger.in-view {
   animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   animation-delay: calc(var(--i, 0) * 110ms);
 }
@@ -309,19 +301,44 @@ body {
   transform-origin: left;
   transition: transform 1.8s cubic-bezier(0.4, 0, 0.2, 1) 0.4s;
 }
-.is-visible .line-draw {
+.line-draw.in-view {
   transform: scaleX(1);
 }
 
+
+
+/* ---------- reduced motion: gentler, not switched off ---------- */
+@keyframes soft-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes soft-pulse {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 0.5; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .reveal { opacity: 1; transform: none; }
-  .stagger { opacity: 1; }
-  .star-lit { color: #f5c400; fill: #f5c400; }
-  .card-float, .ripple, .ring-l, .ring-r, .dot-bounce, .bar-grow, .swap-a, .swap-b, .travel, .star-lit { animation: none; }
+  html { scroll-behavior: auto; }
+
+  /* the big movements stay off */
+  .card-float, .swap-a, .swap-b, .bar-grow, .dot-bounce, .ring-l, .ring-r { animation: none; }
+  .tap-burst, .shine, .travel { display: none; }
   .card-flip { transition: none; }
-  .arc-draw { stroke-dashoffset: 0; transition: none; }
-  .arc-draw-anim { stroke-dashoffset: 0; animation: none; }
-  .tap-burst { display: none; }
-  .line-draw { transform: none; transition: none; }
-  .shine { display: none; }
+  .star-lit { animation: none; color: #f5c400; fill: #f5c400; }
+
+  /* fades and soft glows instead */
+  .reveal { transform: none; transition: opacity 0.8s ease; }
+  .stagger { transform: none; }
+  .stagger.in-view { animation: soft-fade 0.8s ease both; animation-delay: calc(var(--i, 0) * 90ms); }
+  .enter { animation: soft-fade 0.9s ease both; animation-delay: calc(var(--i, 0) * 110ms + 200ms); }
+  .pop-in { animation: soft-fade 0.9s ease 0.15s both; }
+  .star-pop { animation: soft-fade 0.6s ease both; }
+  .ripple { animation: soft-pulse 3.2s ease-in-out infinite; }
+  .ripple.d2 { animation-delay: 1s; }
+  .ripple.d3 { animation-delay: 2s; }
+  .arc-draw { stroke-dashoffset: 0; opacity: 0; transition: opacity 1.6s ease 0.3s; }
+  .arc-draw.in-view { opacity: 1; }
+  .arc-draw-anim { stroke-dashoffset: 0; animation: soft-fade 1.6s ease 0.3s both; }
+  .line-draw { transform: none; opacity: 0; transition: opacity 1.2s ease 0.4s; }
+  .line-draw.in-view { opacity: 1; }
 }

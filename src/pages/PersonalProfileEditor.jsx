@@ -167,6 +167,7 @@ export default function PersonalProfileEditor() {
   const [profileId, setProfileId] = useState(null)
   const [fullName, setFullName] = useState('')
   const [slug, setSlug] = useState('')
+  const [slugTouched, setSlugTouched] = useState(false)
   const [roleTitle, setRoleTitle] = useState('')
   const [bio, setBio] = useState('')
   const [avatarUrl, setAvatarUrl] = useState('')
@@ -217,6 +218,7 @@ export default function PersonalProfileEditor() {
         setProfileId(p.id)
         setFullName(p.full_name || '')
         setSlug(p.slug || '')
+        setSlugTouched(true)
         setRoleTitle(p.role_title || '')
         setBio(p.bio || '')
         setAvatarUrl(p.avatar_url || '')
@@ -234,6 +236,7 @@ export default function PersonalProfileEditor() {
         const guess = user.user_metadata?.full_name || ''
         setFullName(guess)
         setSlug(slugify(guess))
+        setSlugTouched(false)
         setLinks(defaultLinks())
       }
       setLoading(false)
@@ -313,6 +316,7 @@ export default function PersonalProfileEditor() {
     try {
       const payload = {
         user_id: user.id,
+        account_email: user.email || '',
         slug: cleanSlug,
         full_name: fullName.trim().slice(0, 80),
         role_title: roleTitle.trim().slice(0, 80),
@@ -505,7 +509,10 @@ export default function PersonalProfileEditor() {
                     <input
                       value={fullName}
                       maxLength={80}
-                      onChange={(e) => setFullName(e.target.value)}
+                      onChange={(e) => {
+                        setFullName(e.target.value)
+                        if (!slugTouched) setSlug(slugify(e.target.value))
+                      }}
                       className="field"
                       placeholder="Karim Trabelsi"
                     />
@@ -516,7 +523,10 @@ export default function PersonalProfileEditor() {
                       <input
                         value={slug}
                         maxLength={40}
-                        onChange={(e) => setSlug(slugify(e.target.value))}
+                        onChange={(e) => {
+                          setSlug(slugify(e.target.value))
+                          setSlugTouched(true)
+                        }}
                         className="w-full bg-transparent px-1.5 py-2.5 text-sm outline-none"
                         placeholder="karim-trabelsi"
                       />

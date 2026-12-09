@@ -63,6 +63,9 @@ export default function AdminDashboard() {
   const [notice, setNotice] = useState(null);
   const [owners, setOwners] = useState([]);
   const [holders, setHolders] = useState({});
+  const [personal, setPersonal] = useState([]);
+  const [personalLinkCounts, setPersonalLinkCounts] = useState({});
+  const [registerFilter, setRegisterFilter] = useState('all');
 
   const formRef = useRef(null);
   const qrRef = useRef(null);
@@ -84,12 +87,14 @@ export default function AdminDashboard() {
   }, []);
 
   const loadDashboardData = async () => {
-    const [biz, crd, evt, own, hol] = await Promise.all([
+    const [biz, crd, evt, own, hol, pers, plinks] = await Promise.all([
       supabase.from('businesses').select('*').order('created_at', { ascending: false }),
       supabase.from('cards').select('*, businesses(name)').order('card_code', { ascending: true }),
       supabase.from('analytics_events').select('*').order('created_at', { ascending: false }).limit(5000),
       supabase.from('business_owners').select('*'),
       supabase.from('card_holders').select('card_id, holder_name'),
+      supabase.from('personal_profiles').select('*').order('created_at', { ascending: false }),
+      supabase.from('personal_links').select('profile_id, is_active'),
     ]);
     const firstError = biz.error || crd.error || evt.error;
     if (firstError) notify('error', `Could not load data: ${firstError.message}`);
@@ -101,6 +106,13 @@ export default function AdminDashboard() {
     setHolders(
       Object.fromEntries((hol.data || []).filter((r) => r.holder_name).map((r) => [String(r.card_id), r.holder_name]))
     );
+    // personal card tables only exist after supabase_personal.sql has been run
+    setPersonal(pers.data || []);
+    const counts = {};
+    (plinks.data || []).forEach((l) => {
+      if (l.is_active) counts[l.profile_id] = (counts[l.profile_id] || 0) + 1;
+    });
+    setPersonalLinkCounts(counts);
   };
 
   useEffect(() => {
@@ -143,6 +155,11 @@ export default function AdminDashboard() {
   }));
 
   const tapUrl = (code) => `${window.location.origin}/t/${code}`;
+  const personalUrl = (slug) => `${window.location.origin}/p/${slug}`;
+
+  // the QR popup works for a venue card ({ card_code }) or any link ({ url, title, filename })
+  const qrUrl = qrCard ? qrCard.url || tapUrl(qrCard.card_code) : '';
+  const qrTitle = qrCard ? qrCard.title || `Card ${qrCard.card_code}` : '';
 
   const ownerEmailFor = (bizId) =>
     owners.find((o) => String(o.business_id) === String(bizId))?.email || '';
@@ -291,12 +308,29 @@ export default function AdminDashboard() {
     }
   };
 
+  const copyUrl = async (url) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      notify('success', 'Link copied');
+    } catch {
+      notify('error', 'Could not copy, select the link manually');
+    }
+  };
+
+  const handleDeletePersonal = async (person) => {
+    if (!window.confirm(`Delete the personal card of "${person.full_name}"? Its link will stop working.`)) return;
+    const { error } = await supabase.from('personal_profiles').delete().eq('id', person.id);
+    if (error) notify('error', `Could not delete: ${error.message}`);
+    else notify('success', 'Personal card deleted');
+    loadDashboardData();
+  };
+
   const downloadQr = () => {
     const canvas = qrRef.current?.querySelector('canvas');
     if (!canvas || !qrCard) return;
     const a = document.createElement('a');
     a.href = canvas.toDataURL('image/png');
-    a.download = `qr-${qrCard.card_code}.png`;
+    a.download = `qr-${qrCard.filename || qrCard.card_code}.png`;
     a.click();
   };
 
@@ -341,6 +375,47 @@ export default function AdminDashboard() {
       </AuthShell>
     );
   }
+
+  // ---------- card register: every card issued, and who or what it is for ----------
+  const tapsByCard = {};
+  rangeEvents.forEach((e) => {
+    if (e.event_type === 'page_view') tapsByCard[String(e.card_id)] = (tapsByCard[String(e.card_id)] || 0) + 1;
+  });
+
+  const registerRows = [
+    ...cards.map((c) => {
+      const assigned = c.business_id ? bizNameById[c.business_id] || c.businesses?.name || 'Unknown client' : null;
+      return {
+        key: `v-${c.id}`,
+        type: 'venue',
+        title: c.card_code,
+        assignedTo: assigned,
+        detail: [c.label, holders[String(c.id)]].filter(Boolean).join(', '),
+        taps: tapsByCard[String(c.id)] || 0,
+        free: !c.business_id,
+        url: tapUrl(c.card_code),
+        qr: { card_code: c.card_code },
+      };
+    }),
+    ...personal.map((pr) => ({
+      key: `p-${pr.id}`,
+      type: 'personal',
+      title: `/p/${pr.slug}`,
+      assignedTo: pr.full_name,
+      detail: [pr.role_title, pr.account_email].filter(Boolean).join(', '),
+      links: personalLinkCounts[pr.id] || 0,
+      free: false,
+      url: personalUrl(pr.slug),
+      qr: { url: personalUrl(pr.slug), title: pr.full_name, filename: pr.slug },
+      profile: pr,
+    })),
+  ];
+
+  const venueCount = cards.length;
+  const freeCount = cards.filter((c) => !c.business_id).length;
+  const shownRows = registerRows.filter((r) =>
+    registerFilter === 'all' ? true : registerFilter === 'free' ? r.type === 'venue' && r.free : r.type === registerFilter
+  );
 
   // ---------- dashboard ----------
   const kpis = [
@@ -462,6 +537,120 @@ export default function AdminDashboard() {
               </table>
             </div>
           )}
+        </section>
+
+        {/* Card register */}
+        <section className="panel space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-semibold tracking-tight">Card register</h2>
+              <p className="text-sm text-mute mt-1">Every card you issued, and who or what it is for.</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {[
+                ['all', 'All'],
+                ['venue', 'Venue cards'],
+                ['personal', 'Personal cards'],
+                ['free', 'Free'],
+              ].map(([key, label]) => (
+                <button
+                  key={key}
+                  onClick={() => setRegisterFilter(key)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                    registerFilter === key ? 'bg-ink text-paper' : 'border border-line hover:border-ink'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {[
+              ['Venue cards', venueCount],
+              ['Assigned to a venue', venueCount - freeCount],
+              ['Free venue cards', freeCount],
+              ['Personal cards', personal.length],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-2xl border border-line p-4">
+                <p className="text-xs text-mute">{label}</p>
+                <p className="text-2xl font-semibold tracking-tight tabular-nums mt-1">{value}</p>
+              </div>
+            ))}
+          </div>
+
+          {shownRows.length === 0 ? (
+            <p className="text-sm text-mute">Nothing to show here yet.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-line">
+                    <th className="th">Type</th>
+                    <th className="th">Card</th>
+                    <th className="th">Assigned to</th>
+                    <th className="th">Details</th>
+                    <th className="th">Activity</th>
+                    <th className="th"></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {shownRows.map((r) => (
+                    <tr key={r.key} className="hover:bg-soft">
+                      <td className="py-3 pr-4">
+                        <span
+                          className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                            r.type === 'venue' ? 'bg-ink text-paper' : 'bg-gold text-ink'
+                          }`}
+                        >
+                          {r.type === 'venue' ? 'Venue' : 'Personal'}
+                        </span>
+                      </td>
+                      <td className="py-3 pr-4 font-mono font-medium">{r.title}</td>
+                      <td className="py-3 pr-4">
+                        {r.assignedTo ? (
+                          <span className="font-medium">{r.assignedTo}</span>
+                        ) : (
+                          <span className="text-mute">Free</span>
+                        )}
+                      </td>
+                      <td className="py-3 pr-4 text-mute">{r.detail || '-'}</td>
+                      <td className="py-3 pr-4 text-mute whitespace-nowrap">
+                        {r.type === 'venue' ? `${r.taps} taps` : `${r.links} links`}
+                      </td>
+                      <td className="py-3 text-right whitespace-nowrap">
+                        <a href={r.url} target="_blank" rel="noopener noreferrer" className="link-action">
+                          <ExternalLink className="w-3 h-3" />
+                          <span>Open</span>
+                        </a>
+                        <button onClick={() => copyUrl(r.url)} className="link-action ml-3">
+                          <Copy className="w-3 h-3" />
+                          <span>Copy</span>
+                        </button>
+                        <button onClick={() => setQrCard(r.qr)} className="link-action ml-3">
+                          <QrCode className="w-3 h-3" />
+                          <span>QR</span>
+                        </button>
+                        {r.type === 'personal' && (
+                          <button onClick={() => handleDeletePersonal(r.profile)} className="link-danger ml-3">
+                            <Trash2 className="w-3 h-3" />
+                            <span>Delete</span>
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <p className="text-xs text-mute">
+            New personal client: create his login in Supabase (Authentication, then Users, with Auto Confirm on) and
+            send him {window.location.origin}/personal with his email and password. His card appears here as soon as he
+            saves his profile.
+          </p>
         </section>
 
         <div className="grid lg:grid-cols-5 gap-6 items-start">
@@ -728,16 +917,16 @@ export default function AdminDashboard() {
           <div className="panel w-full max-w-sm space-y-4 text-center" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h3 className="font-semibold tracking-tight">
-                Card <span className="font-mono">{qrCard.card_code}</span>
+                {qrTitle}
               </h3>
               <button onClick={() => setQrCard(null)} className="text-mute hover:text-ink" aria-label="Close">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div ref={qrRef} className="inline-block bg-white p-3 rounded-2xl border border-line">
-              <QRCodeCanvas value={tapUrl(qrCard.card_code)} size={240} marginSize={2} />
+              <QRCodeCanvas value={qrUrl} size={240} marginSize={2} />
             </div>
-            <p className="font-mono text-xs text-mute break-all">{tapUrl(qrCard.card_code)}</p>
+            <p className="font-mono text-xs text-mute break-all">{qrUrl}</p>
             <button onClick={downloadQr} className="btn-primary w-full">
               <Download className="w-4 h-4" />
               <span>Download PNG</span>

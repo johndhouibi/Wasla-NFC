@@ -40,6 +40,9 @@ create table if not exists public.personal_links (
 create index if not exists idx_personal_links_profile_order
   on public.personal_links(profile_id, sort_order);
 
+-- the login email of the card owner (set by the editor, visible to you only)
+alter table public.personal_profiles add column if not exists account_email text default '';
+
 -- 2. rules on the data: one profile per account, clean links, length limits
 do $$
 begin

@@ -1,7 +1,8 @@
-import { useState } from 'react'
-import { Star, MessageCircle, Check, Smartphone, MousePointerClick, BarChart3 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Star, MessageCircle, Check, Smartphone, MousePointerClick, BarChart3, ChevronDown } from 'lucide-react'
 import { WHATSAPP_NUMBER } from '../siteConfig.js'
 import Reveal from '../components/Reveal.jsx'
+import useScrollReveal from '../lib/useScrollReveal.js'
 import RingsMark from '../components/RingsMark.jsx'
 import CardShowcase from '../components/CardShowcase.jsx'
 import WaslaCard from '../components/WaslaCard.jsx'
@@ -31,6 +32,10 @@ const STRINGS = {
   fr: {
     nav: { how: 'Fonctionnement', business: 'Pour vous', personal: 'Cartes personnelles', pricing: 'Tarifs', faq: 'FAQ' },
     client: 'Espace client',
+    menuVenue: 'Mon établissement',
+    menuVenueSub: 'Résultats, cartes, messages',
+    menuPersonal: 'Ma carte personnelle',
+    menuPersonalSub: 'Profil, liens, photo',
     order: 'Commander',
     heroTitle: 'Un tap. Toutes vos connexions.',
     heroHighlight: 'connexions',
@@ -78,13 +83,14 @@ const STRINGS = {
       'Taps par jour, clics vers Google, conversion, résultats par équipier et messages privés. Sur téléphone comme sur ordinateur, avec un accès sécurisé pour vous seul.',
     dashLabels: ['Taps', 'Clics Google', 'Conversion'],
     dashNote: 'Exemple de tableau de bord. Chiffres fictifs, pour illustration.',
-    personalBadge: 'Bientôt',
+    personalBadge: 'Nouveau',
     personalTitle: 'Cartes de visite NFC personnelles',
     personalHighlight: 'personnelles',
     personalText:
-      'Votre carte de visite en un tap : vos réseaux, votre WhatsApp, votre portfolio. Design personnalisé, modifiable à tout moment. En préparation.',
-    personalCta: "Me prévenir à l'ouverture",
-    personalMsg: "Bonjour Wasla NFC, je souhaite être prévenu(e) de l'ouverture des cartes de visite NFC personnelles.",
+      'Votre carte de visite en un tap : vos réseaux, votre WhatsApp, votre portfolio. Ajoutez vos liens et votre photo, puis modifiez-les à tout moment depuis votre espace.',
+    personalCta: 'Commander ma carte',
+    personalEdit: 'Modifier ma carte',
+    personalMsg: "Bonjour Wasla NFC, je souhaite commander une carte de visite NFC personnelle.",
     pricingTitle: 'Des tarifs simples, sans surprise.',
     pricingHighlight: 'simples',
     pricingText: 'Paiement unique pour les cartes et la mise en place. La première année du tableau de bord est incluse.',
@@ -151,6 +157,10 @@ const STRINGS = {
   en: {
     nav: { how: 'How it works', business: 'For you', personal: 'Personal cards', pricing: 'Pricing', faq: 'FAQ' },
     client: 'Owner area',
+    menuVenue: 'My venue',
+    menuVenueSub: 'Results, cards, messages',
+    menuPersonal: 'My personal card',
+    menuPersonalSub: 'Profile, links, photo',
     order: 'Order',
     heroTitle: 'One tap. Every connection.',
     heroHighlight: 'connection',
@@ -198,13 +208,14 @@ const STRINGS = {
       'Taps per day, Google clicks, conversion, results per crew member and private messages. On phone or computer, with secure access for you alone.',
     dashLabels: ['Taps', 'Google clicks', 'Conversion'],
     dashNote: 'Sample dashboard. Fictional numbers, for illustration.',
-    personalBadge: 'Coming soon',
+    personalBadge: 'New',
     personalTitle: 'Personal NFC business cards',
     personalHighlight: 'Personal',
     personalText:
-      'Your business card in one tap: your networks, your WhatsApp, your portfolio. Custom design, editable any time. In preparation.',
-    personalCta: 'Notify me at launch',
-    personalMsg: 'Hello Wasla NFC, I would like to be notified when personal NFC business cards launch.',
+      'Your business card in one tap: your networks, your WhatsApp, your portfolio. Add your links and photo, then edit them any time from your own area.',
+    personalCta: 'Order my card',
+    personalEdit: 'Edit my card',
+    personalMsg: 'Hello Wasla NFC, I would like to order a personal NFC business card.',
     pricingTitle: 'Simple pricing, no surprises.',
     pricingHighlight: 'Simple',
     pricingText: 'One payment for the cards and the setup. The first year of the dashboard is included.',
@@ -295,6 +306,42 @@ const waLink = (text) => `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURICompo
 
 const BARS = [30, 45, 38, 60, 52, 75, 68, 90, 64, 80, 55, 70, 95, 85]
 
+function AccountMenu({ t }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+
+  useEffect(() => {
+    const close = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false)
+    }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [])
+
+  const item = 'flex flex-col rounded-xl px-3 py-2.5 transition hover:bg-soft'
+
+  return (
+    <div ref={ref} className="relative hidden sm:block">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="btn-ghost">
+        {t.client}
+        <ChevronDown className={`w-3.5 h-3.5 transition ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="absolute right-0 mt-2 w-60 rounded-2xl border border-line bg-paper p-2 shadow-[0_20px_50px_-25px_rgba(0,0,0,0.35)] z-50">
+          <a href="/owner" className={item}>
+            <span className="text-sm font-semibold">{t.menuVenue}</span>
+            <span className="text-xs text-mute">{t.menuVenueSub}</span>
+          </a>
+          <a href="/personal" className={item}>
+            <span className="text-sm font-semibold">{t.menuPersonal}</span>
+            <span className="text-xs text-mute">{t.menuPersonalSub}</span>
+          </a>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function Section({ id, className = '', children }) {
   return (
     <section id={id} className={`scroll-mt-20 ${className}`}>
@@ -306,6 +353,7 @@ function Section({ id, className = '', children }) {
 export default function Home() {
   const [lang, setLang] = useState(detectLang)
   const t = STRINGS[lang]
+  useScrollReveal([lang])
   const [form, setForm] = useState({ name: '', venue: '', city: '', pack: 'Pro', message: '' })
 
   const submitOrder = (e) => {
@@ -333,9 +381,7 @@ export default function Home() {
             <button type="button" onClick={() => setLang((l) => (l === 'fr' ? 'en' : 'fr'))} className="btn-ghost">
               {lang === 'fr' ? 'EN' : 'FR'}
             </button>
-            <a href="/owner" className="btn-ghost hidden sm:inline-flex">
-              {t.client}
-            </a>
+            <AccountMenu t={t} />
             <a href="#order" className="btn-primary px-4! py-2!">
               {t.order}
             </a>
@@ -516,9 +562,14 @@ export default function Home() {
             <div className="w-60 md:w-72">
               <WaslaCard model="noir" autoFlip={false} label={t.card.flip} />
             </div>
-            <a href={waLink(t.personalMsg)} target="_blank" rel="noopener noreferrer" className="btn-primary">
-              {t.personalCta}
-            </a>
+            <div className="flex flex-wrap gap-3">
+              <a href={waLink(t.personalMsg)} target="_blank" rel="noopener noreferrer" className="btn-primary">
+                {t.personalCta}
+              </a>
+              <a href="/personal" className="btn-ghost px-5! py-2.5! text-sm!">
+                {t.personalEdit}
+              </a>
+            </div>
           </div>
         </div>
       </Section>
@@ -741,7 +792,10 @@ export default function Home() {
           </div>
           <div className="flex items-center gap-6">
             <a href="/owner" className="hover:text-gold transition">
-              {t.client}
+              {t.menuVenue}
+            </a>
+            <a href="/personal" className="hover:text-gold transition">
+              {t.menuPersonal}
             </a>
             <a href={waLink('Bonjour Wasla NFC')} target="_blank" rel="noopener noreferrer" className="hover:text-gold transition">
               WhatsApp
