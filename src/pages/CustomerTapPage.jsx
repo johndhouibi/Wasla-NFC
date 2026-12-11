@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { Star, MessageCircle, Send, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import RingsMark from '../components/RingsMark.jsx';
+import PersonalCardPage from './PersonalCardPage.jsx';
 
 // lucide-react no longer ships brand icons, so Instagram is defined here.
 const Instagram = ({ className = '' }) => (
@@ -86,6 +87,7 @@ export default function CustomerTapPage() {
   const [loading, setLoading] = useState(true);
   const [cardData, setCardData] = useState(null);
   const [errorMsg, setErrorMsg] = useState(false);
+  const [personalSlug, setPersonalSlug] = useState(null);
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteText, setNoteText] = useState('');
   const [noteSent, setNoteSent] = useState(false);
@@ -112,11 +114,29 @@ export default function CustomerTapPage() {
       setLoading(true);
       const code = (cardCode || '').trim().toUpperCase();
 
-      const { data: card, error } = await supabase
+      let { data: card, error } = await supabase
         .from('cards')
-        .select('id, card_code, label, businesses(*)')
+        .select('id, card_code, label, card_type, personal_profiles(slug), businesses(*)')
         .eq('card_code', code)
         .single();
+
+      // before the card-types SQL has been run, fall back to the original query
+      if (error && error.code !== 'PGRST116') {
+        ({ data: card, error } = await supabase
+          .from('cards')
+          .select('id, card_code, label, businesses(*)')
+          .eq('card_code', code)
+          .single());
+      }
+
+      // a card set to "personal" shows that person's personal card page
+      if (!error && card && card.card_type === 'personal') {
+        const slug = card.personal_profiles?.slug;
+        if (slug) setPersonalSlug(slug);
+        else setErrorMsg(true);
+        setLoading(false);
+        return;
+      }
 
       if (error || !card || !card.businesses) {
         setErrorMsg(true);
@@ -151,6 +171,10 @@ export default function CustomerTapPage() {
         </div>
       </Stage>
     );
+  }
+
+  if (personalSlug) {
+    return <PersonalCardPage slug={personalSlug} />;
   }
 
   if (errorMsg || !cardData) {

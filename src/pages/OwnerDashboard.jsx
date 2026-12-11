@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { LogOut } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { AuthShell, Brand, ArcBg, Kpi } from '../components/DashShell.jsx';
+import useAdminStatus from '../lib/useAdminStatus.js';
 
 const STRINGS = {
   fr: {
@@ -135,6 +136,7 @@ function Field({ label, children }) {
 export default function OwnerDashboard() {
   const [lang, setLang] = useState(detectLang);
   const t = STRINGS[lang];
+  const admin = useAdminStatus();
   const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
 
   const [session, setSession] = useState(null);
@@ -432,6 +434,11 @@ export default function OwnerDashboard() {
               <button onClick={loadData} className="btn-ghost">
                 {t.refresh}
               </button>
+              {admin.isAdmin && (
+                <a href="/admin" className="btn-ghost">
+                  Admin
+                </a>
+              )}
               {langButton}
               <button onClick={() => supabase.auth.signOut()} className="btn-ghost">
                 <LogOut className="w-3.5 h-3.5" />

@@ -277,6 +277,33 @@ export default function AdminDashboard() {
     loadDashboardData();
   };
 
+  const handleSetCardType = async (card, type) => {
+    if ((card.card_type || 'business') === type) return;
+    if (
+      (card.business_id || card.personal_profile_id) &&
+      !window.confirm(`Switch ${card.card_code} to a ${type} card? Its current assignment will be cleared.`)
+    ) {
+      return;
+    }
+    const { error } = await supabase
+      .from('cards')
+      .update({ card_type: type, business_id: null, personal_profile_id: null })
+      .eq('id', card.id);
+    if (error) notify('error', `Could not change the card type: ${error.message}`);
+    else notify('success', `${card.card_code} is now a ${type} card`);
+    loadDashboardData();
+  };
+
+  const handleAssignPersonal = async (cardId, profileId) => {
+    const { error } = await supabase
+      .from('cards')
+      .update({ personal_profile_id: profileId || null })
+      .eq('id', cardId);
+    if (error) notify('error', `Could not assign card: ${error.message}`);
+    else notify('success', 'Card assignment saved');
+    loadDashboardData();
+  };
+
   const handleAddCard = async () => {
     const code = nextCardCode();
     const { error } = await supabase
@@ -382,8 +409,28 @@ export default function AdminDashboard() {
     if (e.event_type === 'page_view') tapsByCard[String(e.card_id)] = (tapsByCard[String(e.card_id)] || 0) + 1;
   });
 
+  const profileById = Object.fromEntries(personal.map((pr) => [pr.id, pr]));
+  const linkedProfileIds = new Set(
+    cards.filter((c) => c.card_type === 'personal' && c.personal_profile_id).map((c) => c.personal_profile_id)
+  );
+
   const registerRows = [
     ...cards.map((c) => {
+      if (c.card_type === 'personal') {
+        const pr = c.personal_profile_id ? profileById[c.personal_profile_id] : null;
+        return {
+          key: `c-${c.id}`,
+          type: 'personal',
+          title: c.card_code,
+          assignedTo: pr ? pr.full_name : null,
+          detail: [c.label, pr?.role_title, pr?.account_email].filter(Boolean).join(', '),
+          links: pr ? personalLinkCounts[pr.id] || 0 : 0,
+          free: !pr,
+          url: tapUrl(c.card_code),
+          qr: { card_code: c.card_code },
+          profile: null,
+        };
+      }
       const assigned = c.business_id ? bizNameById[c.business_id] || c.businesses?.name || 'Unknown client' : null;
       return {
         key: `v-${c.id}`,
@@ -395,26 +442,33 @@ export default function AdminDashboard() {
         free: !c.business_id,
         url: tapUrl(c.card_code),
         qr: { card_code: c.card_code },
+        profile: null,
       };
     }),
-    ...personal.map((pr) => ({
-      key: `p-${pr.id}`,
-      type: 'personal',
-      title: `/p/${pr.slug}`,
-      assignedTo: pr.full_name,
-      detail: [pr.role_title, pr.account_email].filter(Boolean).join(', '),
-      links: personalLinkCounts[pr.id] || 0,
-      free: false,
-      url: personalUrl(pr.slug),
-      qr: { url: personalUrl(pr.slug), title: pr.full_name, filename: pr.slug },
-      profile: pr,
-    })),
+    ...personal
+      .filter((pr) => !linkedProfileIds.has(pr.id))
+      .map((pr) => ({
+        key: `p-${pr.id}`,
+        type: 'personal',
+        title: `/p/${pr.slug}`,
+        assignedTo: pr.full_name,
+        detail: [pr.role_title, pr.account_email].filter(Boolean).join(', '),
+        links: personalLinkCounts[pr.id] || 0,
+        free: false,
+        url: personalUrl(pr.slug),
+        qr: { url: personalUrl(pr.slug), title: pr.full_name, filename: pr.slug },
+        profile: pr,
+      })),
   ];
 
-  const venueCount = cards.length;
-  const freeCount = cards.filter((c) => !c.business_id).length;
+  const venueCount = cards.filter((c) => c.card_type !== 'personal').length;
+  const assignedVenueCount = cards.filter((c) => c.card_type !== 'personal' && c.business_id).length;
+  const personalCardCount =
+    cards.filter((c) => c.card_type === 'personal').length +
+    personal.filter((pr) => !linkedProfileIds.has(pr.id)).length;
+  const freeCount = cards.filter((c) => (c.card_type === 'personal' ? !c.personal_profile_id : !c.business_id)).length;
   const shownRows = registerRows.filter((r) =>
-    registerFilter === 'all' ? true : registerFilter === 'free' ? r.type === 'venue' && r.free : r.type === registerFilter
+    registerFilter === 'all' ? true : registerFilter === 'free' ? r.free : r.type === registerFilter
   );
 
   // ---------- dashboard ----------
@@ -549,7 +603,7 @@ export default function AdminDashboard() {
             <div className="flex flex-wrap gap-2">
               {[
                 ['all', 'All'],
-                ['venue', 'Venue cards'],
+                ['venue', 'Business cards'],
                 ['personal', 'Personal cards'],
                 ['free', 'Free'],
               ].map(([key, label]) => (
@@ -568,10 +622,10 @@ export default function AdminDashboard() {
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
-              ['Venue cards', venueCount],
-              ['Assigned to a venue', venueCount - freeCount],
-              ['Free venue cards', freeCount],
-              ['Personal cards', personal.length],
+              ['Business cards', venueCount],
+              ['Assigned to a business', assignedVenueCount],
+              ['Free cards', freeCount],
+              ['Personal cards', personalCardCount],
             ].map(([label, value]) => (
               <div key={label} className="rounded-2xl border border-line p-4">
                 <p className="text-xs text-mute">{label}</p>
@@ -604,7 +658,7 @@ export default function AdminDashboard() {
                             r.type === 'venue' ? 'bg-ink text-paper' : 'bg-gold text-ink'
                           }`}
                         >
-                          {r.type === 'venue' ? 'Venue' : 'Personal'}
+                          {r.type === 'venue' ? 'Business' : 'Personal'}
                         </span>
                       </td>
                       <td className="py-3 pr-4 font-mono font-medium">{r.title}</td>
@@ -632,7 +686,7 @@ export default function AdminDashboard() {
                           <QrCode className="w-3 h-3" />
                           <span>QR</span>
                         </button>
-                        {r.type === 'personal' && (
+                        {r.profile && (
                           <button onClick={() => handleDeletePersonal(r.profile)} className="link-danger ml-3">
                             <Trash2 className="w-3 h-3" />
                             <span>Delete</span>
@@ -674,7 +728,8 @@ export default function AdminDashboard() {
                       <th className="th">Code</th>
                       <th className="th">Placement</th>
                       <th className="th">Held by</th>
-                      <th className="th">Client</th>
+                      <th className="th">Type</th>
+                      <th className="th">Assigned to</th>
                       <th className="th"></th>
                     </tr>
                   </thead>
@@ -686,17 +741,42 @@ export default function AdminDashboard() {
                         <td className="py-3 pr-4 text-mute">{holders[String(card.id)] || '-'}</td>
                         <td className="py-3 pr-4">
                           <select
-                            value={card.business_id || ''}
-                            onChange={(e) => handleAssignCard(card.id, e.target.value)}
+                            value={card.card_type || 'business'}
+                            onChange={(e) => handleSetCardType(card, e.target.value)}
                             className="field-sm"
                           >
-                            <option value="">Unassigned</option>
-                            {businesses.map((b) => (
-                              <option key={b.id} value={b.id}>
-                                {b.name}
-                              </option>
-                            ))}
+                            <option value="business">Business</option>
+                            <option value="personal">Personal</option>
                           </select>
+                        </td>
+                        <td className="py-3 pr-4">
+                          {card.card_type === 'personal' ? (
+                            <select
+                              value={card.personal_profile_id || ''}
+                              onChange={(e) => handleAssignPersonal(card.id, e.target.value)}
+                              className="field-sm"
+                            >
+                              <option value="">Unassigned</option>
+                              {personal.map((pr) => (
+                                <option key={pr.id} value={pr.id}>
+                                  {pr.full_name}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <select
+                              value={card.business_id || ''}
+                              onChange={(e) => handleAssignCard(card.id, e.target.value)}
+                              className="field-sm"
+                            >
+                              <option value="">Unassigned</option>
+                              {businesses.map((b) => (
+                                <option key={b.id} value={b.id}>
+                                  {b.name}
+                                </option>
+                              ))}
+                            </select>
+                          )}
                         </td>
                         <td className="py-3 text-right whitespace-nowrap">
                           <a
@@ -844,7 +924,7 @@ export default function AdminDashboard() {
                   <select value={assignCardId} onChange={(e) => setAssignCardId(e.target.value)} className="field">
                     <option value="">No card yet</option>
                     {cards
-                      .filter((c) => !c.business_id)
+                      .filter((c) => !c.business_id && c.card_type !== 'personal')
                       .map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.card_code} {c.label ? `(${c.label})` : ''}

@@ -3,6 +3,7 @@ import { Star, MessageCircle, Check, Smartphone, MousePointerClick, BarChart3, C
 import { WHATSAPP_NUMBER } from '../siteConfig.js'
 import Reveal from '../components/Reveal.jsx'
 import useScrollReveal from '../lib/useScrollReveal.js'
+import useAdminStatus from '../lib/useAdminStatus.js'
 import RingsMark from '../components/RingsMark.jsx'
 import CardShowcase from '../components/CardShowcase.jsx'
 import WaslaCard from '../components/WaslaCard.jsx'
@@ -354,6 +355,7 @@ export default function Home() {
   const [lang, setLang] = useState(detectLang)
   const t = STRINGS[lang]
   useScrollReveal([lang])
+  const admin = useAdminStatus()
   const [form, setForm] = useState({ name: '', venue: '', city: '', pack: 'Pro', message: '' })
 
   const submitOrder = (e) => {
@@ -381,6 +383,14 @@ export default function Home() {
             <button type="button" onClick={() => setLang((l) => (l === 'fr' ? 'en' : 'fr'))} className="btn-ghost">
               {lang === 'fr' ? 'EN' : 'FR'}
             </button>
+            {admin.isAdmin && (
+              <a
+                href="/admin"
+                className="inline-flex items-center rounded-full bg-gold text-ink px-3.5 py-2 text-xs font-semibold transition hover:-translate-y-px"
+              >
+                Admin
+              </a>
+            )}
             <AccountMenu t={t} />
             <a href="#order" className="btn-primary px-4! py-2!">
               {t.order}
@@ -797,6 +807,11 @@ export default function Home() {
             <a href="/personal" className="hover:text-gold transition">
               {t.menuPersonal}
             </a>
+            {admin.isAdmin && (
+              <a href="/admin" className="text-gold hover:underline">
+                Admin
+              </a>
+            )}
             <a href={waLink('Bonjour Wasla NFC')} target="_blank" rel="noopener noreferrer" className="hover:text-gold transition">
               WhatsApp
             </a>
