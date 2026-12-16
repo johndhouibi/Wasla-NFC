@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, ExternalLink, LogOut, QrCode, Pencil, Copy, X, Download, Trash2 } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
 import { supabase } from '../lib/supabase';
+import { slugify } from '../lib/personal.js';
 import { AuthShell, Brand, ArcBg, Kpi } from '../components/DashShell.jsx';
 
 const EMPTY_BIZ = {
@@ -40,6 +41,29 @@ function Field({ label, children, className = '' }) {
   );
 }
 
+const randomPassword = () => {
+  const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  return Array.from(bytes, (b) => chars[b % chars.length]).join('');
+};
+
+// the admin-only function that creates holder accounts (public sign-up stays off)
+async function callHolderFn(body) {
+  const { data, error } = await supabase.functions.invoke('manage-holder', { body });
+  if (error) {
+    let message = error.message;
+    try {
+      const detail = await error.context.json();
+      if (detail?.error) message = detail.error;
+    } catch {
+      /* keep the generic message */
+    }
+    throw new Error(message);
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+
 export default function AdminDashboard() {
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -66,6 +90,9 @@ export default function AdminDashboard() {
   const [personal, setPersonal] = useState([]);
   const [personalLinkCounts, setPersonalLinkCounts] = useState({});
   const [registerFilter, setRegisterFilter] = useState('all');
+  const [holderForm, setHolderForm] = useState({ name: '', email: '', password: '' });
+  const [holderBusy, setHolderBusy] = useState(false);
+  const [createdHolder, setCreatedHolder] = useState(null);
 
   const formRef = useRef(null);
   const qrRef = useRef(null);
@@ -304,6 +331,67 @@ export default function AdminDashboard() {
     loadDashboardData();
   };
 
+  const generatePassword = () => setHolderForm((f) => ({ ...f, password: randomPassword() }));
+
+  const handleCreateHolder = async (e) => {
+    e.preventDefault();
+    const name = holderForm.name.trim();
+    const email = holderForm.email.trim().toLowerCase();
+    if (!name || !email || holderForm.password.length < 8) {
+      notify('error', 'Name, email and a password of at least 8 characters are required');
+      return;
+    }
+    setHolderBusy(true);
+    try {
+      const created = await callHolderFn({ action: 'create', name, email, password: holderForm.password });
+      const userId = created.user_id;
+
+      let slug = slugify(name) || 'card';
+      let res = await supabase
+        .from('personal_profiles')
+        .insert({ user_id: userId, account_email: email, slug, full_name: name })
+        .select('id')
+        .single();
+      if (res.error && res.error.code === '23505') {
+        slug = `${slug}-${Math.floor(100 + Math.random() * 900)}`.slice(0, 40);
+        res = await supabase
+          .from('personal_profiles')
+          .insert({ user_id: userId, account_email: email, slug, full_name: name })
+          .select('id')
+          .single();
+      }
+      if (res.error) throw res.error;
+
+      setCreatedHolder({ name, email, password: holderForm.password, slug, confirmed: true });
+      setHolderForm({ name: '', email: '', password: '' });
+      notify('success', 'Personal holder created');
+      loadDashboardData();
+    } catch (err) {
+      notify('error', err.message || 'Could not create the holder');
+    } finally {
+      setHolderBusy(false);
+    }
+  };
+
+  const handleResetHolder = async (holder) => {
+    if (!holder.user_id) return;
+    if (!window.confirm(`Reset the password of ${holder.full_name}? A new one will be shown once.`)) return;
+    const password = randomPassword();
+    try {
+      await callHolderFn({ action: 'reset', user_id: holder.user_id, password });
+      setCreatedHolder({
+        name: holder.full_name,
+        email: holder.account_email,
+        password,
+        slug: holder.slug,
+        confirmed: true,
+      });
+      notify('success', 'Password reset');
+    } catch (err) {
+      notify('error', err.message || 'Could not reset the password');
+    }
+  };
+
   const handleAddCard = async () => {
     const code = nextCardCode();
     const { error } = await supabase
@@ -429,6 +517,7 @@ export default function AdminDashboard() {
           url: tapUrl(c.card_code),
           qr: { card_code: c.card_code },
           profile: null,
+          holder: pr,
         };
       }
       const assigned = c.business_id ? bizNameById[c.business_id] || c.businesses?.name || 'Unknown client' : null;
@@ -458,6 +547,7 @@ export default function AdminDashboard() {
         url: personalUrl(pr.slug),
         qr: { url: personalUrl(pr.slug), title: pr.full_name, filename: pr.slug },
         profile: pr,
+        holder: pr,
       })),
   ];
 
@@ -686,6 +776,11 @@ export default function AdminDashboard() {
                           <QrCode className="w-3 h-3" />
                           <span>QR</span>
                         </button>
+                        {r.holder?.user_id && (
+                          <button onClick={() => handleResetHolder(r.holder)} className="link-action ml-3">
+                            <span>Reset password</span>
+                          </button>
+                        )}
                         {r.profile && (
                           <button onClick={() => handleDeletePersonal(r.profile)} className="link-danger ml-3">
                             <Trash2 className="w-3 h-3" />
@@ -700,11 +795,62 @@ export default function AdminDashboard() {
             </div>
           )}
 
-          <p className="text-xs text-mute">
-            New personal client: create his login in Supabase (Authentication, then Users, with Auto Confirm on) and
-            send him {window.location.origin}/personal with his email and password. His card appears here as soon as he
-            saves his profile.
-          </p>
+          <form onSubmit={handleCreateHolder} className="rounded-2xl border border-line p-4 space-y-3">
+            <h3 className="font-semibold tracking-tight">New personal holder</h3>
+            <div className="grid md:grid-cols-3 gap-3">
+              <input
+                required
+                placeholder="Full name"
+                value={holderForm.name}
+                onChange={(e) => setHolderForm({ ...holderForm, name: e.target.value })}
+                className="field"
+              />
+              <input
+                required
+                type="email"
+                placeholder="Email"
+                value={holderForm.email}
+                onChange={(e) => setHolderForm({ ...holderForm, email: e.target.value })}
+                className="field"
+              />
+              <div className="flex gap-2">
+                <input
+                  required
+                  minLength={8}
+                  placeholder="Password (8+)"
+                  value={holderForm.password}
+                  onChange={(e) => setHolderForm({ ...holderForm, password: e.target.value })}
+                  className="field"
+                />
+                <button type="button" onClick={generatePassword} className="btn-ghost shrink-0">
+                  Generate
+                </button>
+              </div>
+            </div>
+            <button type="submit" disabled={holderBusy} className="btn-primary">
+              {holderBusy ? 'Creating...' : 'Create holder'}
+            </button>
+            {createdHolder && (
+              <div className="rounded-xl bg-soft border border-line p-3 text-sm space-y-1">
+                <p className="font-medium">Send this to {createdHolder.name}:</p>
+                <p className="font-mono text-xs break-all">
+                  {window.location.origin}/personal
+                </p>
+                <p className="font-mono text-xs">Email: {createdHolder.email}</p>
+                <p className="font-mono text-xs">Password: {createdHolder.password}</p>
+                <p className="font-mono text-xs break-all">Card: {personalUrl(createdHolder.slug)}</p>
+                {!createdHolder.confirmed && (
+                  <p className="text-xs text-danger">
+                    Supabase is asking for email confirmation: turn "Confirm email" off, or he cannot sign in yet.
+                  </p>
+                )}
+              </div>
+            )}
+            <p className="text-xs text-mute">
+              The holder signs in at {window.location.origin}/personal to add his photo and links. Only you can create accounts. Link his card
+              code to him in the Cards table below (type Personal).
+            </p>
+          </form>
         </section>
 
         <div className="grid lg:grid-cols-5 gap-6 items-start">

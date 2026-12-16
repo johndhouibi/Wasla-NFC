@@ -38,6 +38,14 @@ const STRINGS = {
     email: 'Email',
     password: 'Mot de passe',
     signIn: 'Se connecter',
+    signUp: 'Créer mon compte',
+    signUpSub: 'Créez votre carte personnelle en une minute.',
+    fullNameField: 'Nom complet',
+    passwordHint: '8 caractères minimum',
+    haveAccount: 'J’ai déjà un compte',
+    noAccount: 'Pas encore de compte ? Contactez Wasla pour recevoir vos identifiants.',
+    confirmSent: 'Compte créé. Vérifiez votre email pour confirmer, puis connectez-vous.',
+    passwordShort: 'Le mot de passe doit contenir au moins 8 caractères.',
     signOut: 'Déconnexion',
     title: 'Ma carte personnelle',
     subtitle: "Modifiez votre profil : l'aperçu se met à jour en direct.",
@@ -88,6 +96,14 @@ const STRINGS = {
     email: 'Email',
     password: 'Password',
     signIn: 'Sign in',
+    signUp: 'Create my account',
+    signUpSub: 'Create your personal card in one minute.',
+    fullNameField: 'Full name',
+    passwordHint: 'At least 8 characters',
+    haveAccount: 'I already have an account',
+    noAccount: 'No account yet? Contact Wasla to receive your login.',
+    confirmSent: 'Account created. Check your email to confirm, then sign in.',
+    passwordShort: 'The password needs at least 8 characters.',
     signOut: 'Sign out',
     title: 'My personal card',
     subtitle: 'Edit your profile: the preview updates live.',
@@ -429,6 +445,7 @@ export default function PersonalProfileEditor() {
           >
             {t.signIn}
           </button>
+          <p className="text-center text-sm text-mute">{t.noAccount}</p>
         </form>
       </AuthShell>
     )
