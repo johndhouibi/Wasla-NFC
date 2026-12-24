@@ -3,6 +3,7 @@ import { Plus, ExternalLink, LogOut, QrCode, Pencil, Copy, X, Download, Trash2 }
 import { QRCodeCanvas } from 'qrcode.react';
 import { supabase } from '../lib/supabase';
 import { slugify } from '../lib/personal.js';
+import AdminSite from '../components/AdminSite.jsx';
 import { AuthShell, Brand, ArcBg, Kpi } from '../components/DashShell.jsx';
 
 const EMPTY_BIZ = {
@@ -392,6 +393,11 @@ export default function AdminDashboard() {
     }
   };
 
+  const prefillHolder = ({ name, email }) => {
+    setHolderForm({ name, email, password: randomPassword() });
+    document.getElementById('holder-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
   const handleAddCard = async () => {
     const code = nextCardCode();
     const { error } = await supabase
@@ -408,9 +414,23 @@ export default function AdminDashboard() {
 
   const handleDeleteCard = async (card) => {
     if (!window.confirm(`Delete card ${card.card_code}? Its link will stop working.`)) return;
+    const holder = card.personal_profile_id ? personal.find((pr) => pr.id === card.personal_profile_id) : null;
     const { error } = await supabase.from('cards').delete().eq('id', card.id);
-    if (error) notify('error', `Could not delete card: ${error.message}`);
-    else notify('success', `Card ${card.card_code} deleted`);
+    if (error) {
+      notify('error', `Could not delete card: ${error.message}`);
+      loadDashboardData();
+      return;
+    }
+    if (holder && window.confirm(`Also delete ${holder.full_name}'s account, card page and photo?`)) {
+      try {
+        await deleteHolderAccount(holder);
+      } catch (err) {
+        notify('error', err.message || 'Card deleted, but the holder account could not be removed');
+        loadDashboardData();
+        return;
+      }
+    }
+    notify('success', `Card ${card.card_code} deleted`);
     loadDashboardData();
   };
 
@@ -432,11 +452,26 @@ export default function AdminDashboard() {
     }
   };
 
+  // removes the login, the card page, the links and the photos of a personal holder
+  const deleteHolderAccount = async (holder) => {
+    if (holder.user_id) await callHolderFn({ action: 'delete', user_id: holder.user_id });
+    else await supabase.from('personal_profiles').delete().eq('id', holder.id);
+  };
+
   const handleDeletePersonal = async (person) => {
-    if (!window.confirm(`Delete the personal card of "${person.full_name}"? Its link will stop working.`)) return;
-    const { error } = await supabase.from('personal_profiles').delete().eq('id', person.id);
-    if (error) notify('error', `Could not delete: ${error.message}`);
-    else notify('success', 'Personal card deleted');
+    if (
+      !window.confirm(
+        `Delete ${person.full_name} completely? Their login, card page and photo are removed for good.`
+      )
+    ) {
+      return;
+    }
+    try {
+      await deleteHolderAccount(person);
+      notify('success', 'Holder deleted');
+    } catch (err) {
+      notify('error', err.message || 'Could not delete the holder');
+    }
     loadDashboardData();
   };
 
@@ -683,6 +718,8 @@ export default function AdminDashboard() {
           )}
         </section>
 
+        <AdminSite notify={notify} onCreateHolder={prefillHolder} />
+
         {/* Card register */}
         <section className="panel space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -781,8 +818,8 @@ export default function AdminDashboard() {
                             <span>Reset password</span>
                           </button>
                         )}
-                        {r.profile && (
-                          <button onClick={() => handleDeletePersonal(r.profile)} className="link-danger ml-3">
+                        {r.holder && (
+                          <button onClick={() => handleDeletePersonal(r.holder)} className="link-danger ml-3">
                             <Trash2 className="w-3 h-3" />
                             <span>Delete</span>
                           </button>
@@ -795,7 +832,7 @@ export default function AdminDashboard() {
             </div>
           )}
 
-          <form onSubmit={handleCreateHolder} className="rounded-2xl border border-line p-4 space-y-3">
+          <form id="holder-form" onSubmit={handleCreateHolder} className="rounded-2xl border border-line p-4 space-y-3">
             <h3 className="font-semibold tracking-tight">New personal holder</h3>
             <div className="grid md:grid-cols-3 gap-3">
               <input

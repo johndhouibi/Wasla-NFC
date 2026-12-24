@@ -4,6 +4,8 @@ import { WHATSAPP_NUMBER } from '../siteConfig.js'
 import Reveal from '../components/Reveal.jsx'
 import useScrollReveal from '../lib/useScrollReveal.js'
 import useAdminStatus from '../lib/useAdminStatus.js'
+import useSiteData from '../lib/useSiteData.js'
+import { supabase } from '../lib/supabase'
 import RingsMark from '../components/RingsMark.jsx'
 import CardShowcase from '../components/CardShowcase.jsx'
 import WaslaCard from '../components/WaslaCard.jsx'
@@ -303,7 +305,161 @@ const DERJA = {
   ],
 }
 
-const waLink = (text) => `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`
+const ORDER = {
+  fr: {
+    forBusiness: 'Établissement',
+    forPersonal: 'Carte personnelle',
+    pack: 'Pack',
+    chain: 'Plusieurs établissements (devis)',
+    name: 'Votre nom',
+    phone: 'Téléphone (WhatsApp si possible)',
+    email: 'Email',
+    emailLogin: 'Email (il servira à votre connexion)',
+    venue: "Nom de l'établissement",
+    city: 'Ville',
+    address: 'Adresse',
+    google: 'Lien Google Maps (facultatif)',
+    instagram: 'Instagram (facultatif)',
+    venueWa: 'WhatsApp à afficher sur la page (facultatif)',
+    role: 'Titre ou métier',
+    mainLink: 'Votre lien principal (Instagram, site, LinkedIn...)',
+    wantedSlug: 'Nom souhaité pour votre lien (facultatif)',
+    message: 'Message (facultatif)',
+    send: 'Envoyer ma commande',
+    thanksTitle: 'Merci, votre demande est envoyée.',
+    thanksText: "WhatsApp s'est ouvert avec votre message. S'il ne s'est pas ouvert, utilisez le bouton ci-dessous. Nous vous répondons rapidement.",
+    reopen: 'Ouvrir WhatsApp',
+    again: 'Nouvelle commande',
+    ref: 'Référence',
+    personalHeading: 'Cartes de visite personnelles',
+    currency: 'DT',
+  },
+  en: {
+    forBusiness: 'Venue',
+    forPersonal: 'Personal card',
+    pack: 'Pack',
+    chain: 'Several venues (quote)',
+    name: 'Your name',
+    phone: 'Phone (WhatsApp if possible)',
+    email: 'Email',
+    emailLogin: 'Email (it will be your login)',
+    venue: 'Venue name',
+    city: 'City',
+    address: 'Address',
+    google: 'Google Maps link (optional)',
+    instagram: 'Instagram (optional)',
+    venueWa: 'WhatsApp to show on the page (optional)',
+    role: 'Title or job',
+    mainLink: 'Your main link (Instagram, website, LinkedIn...)',
+    wantedSlug: 'Wanted name for your link (optional)',
+    message: 'Message (optional)',
+    send: 'Send my order',
+    thanksTitle: 'Thank you, your request is sent.',
+    thanksText: 'WhatsApp opened with your message. If it did not, use the button below. We reply quickly.',
+    reopen: 'Open WhatsApp',
+    again: 'New order',
+    ref: 'Reference',
+    personalHeading: 'Personal business cards',
+    currency: 'TND',
+  },
+}
+
+const EMPTY_ORDER = {
+  type: 'business', pack: '', name: '', phone: '', email: '', venue: '', city: '', address: '',
+  google: '', instagram: '', venueWa: '', role: '', mainLink: '', wantedSlug: '', message: '', company: '',
+}
+
+// the message that arrives on the order WhatsApp number
+const buildOrderMessage = (lang, d) => {
+  const L = (fr, en) => (lang === 'fr' ? fr : en)
+  const cur = L('DT', 'TND')
+  const lines = [
+    `${L('Nouvelle commande Wasla NFC', 'New Wasla NFC order')} (${d.ref})`,
+    `${L('Type :', 'Type:')} ${d.type === 'business' ? L('Établissement', 'Venue') : L('Carte personnelle', 'Personal card')}`,
+    `${L('Pack :', 'Pack:')} ${d.pack}${d.price ? ` (${d.price} ${cur})` : ''}`,
+    '',
+    `${L('Nom :', 'Name:')} ${d.name}`,
+  ]
+  const add = (label, value) => value && lines.push(`${label} ${value}`)
+  add(L('Téléphone :', 'Phone:'), d.phone)
+  add(L('Email :', 'Email:'), d.email)
+  if (d.type === 'business') {
+    add(L('Établissement :', 'Venue:'), d.venue)
+    add(L('Ville :', 'City:'), d.city)
+    add(L('Adresse :', 'Address:'), d.address)
+    add('Google Maps :', d.google)
+    add('Instagram :', d.instagram)
+    add(L('WhatsApp de la page :', 'Page WhatsApp:'), d.venueWa)
+  } else {
+    add(L('Titre / métier :', 'Role:'), d.role)
+    add(L('Lien principal :', 'Main link:'), d.mainLink)
+    add(L('Lien souhaité :', 'Wanted link:'), d.wantedSlug ? `/p/${d.wantedSlug}` : '')
+  }
+  add(L('Message :', 'Message:'), d.message)
+  return lines.join('\n')
+}
+
+function OField({ label, children, className = '' }) {
+  return (
+    <label className={`block ${className}`}>
+      <span className="mb-1 block text-xs text-mute">{label}</span>
+      {children}
+    </label>
+  )
+}
+
+function PackCard({ p, i, t, onChoose }) {
+  return (
+    <div
+      style={{ '--i': i }}
+      className={`stagger relative rounded-3xl p-7 flex flex-col gap-6 transition duration-300 hover:-translate-y-1 ${
+        p.highlight
+          ? 'bg-paper text-ink ring-2 ring-gold shadow-[0_30px_70px_-30px_rgba(245,196,0,0.45)]'
+          : 'bg-white/[0.04] border border-white/10 text-paper hover:border-gold/60'
+      }`}
+    >
+      {p.highlight && (
+        <span className="absolute -top-3 left-7 rounded-full bg-gold text-ink text-xs font-semibold px-3 py-1">
+          {t.recommended}
+        </span>
+      )}
+      <div>
+        <h3 className="text-xl font-semibold tracking-tight">{p.id}</h3>
+        <p className={`text-sm mt-1 ${p.highlight ? 'text-mute' : 'text-paper/60'}`}>{p.forWho}</p>
+      </div>
+      {p.cards > 0 && p.cards <= 30 && (
+        <div className="flex flex-wrap gap-1.5" aria-hidden="true">
+          {Array.from({ length: p.cards }).map((_, k) => (
+            <span key={k} className={`block w-6 h-4 rounded-[4px] ${p.highlight ? 'bg-ink' : 'bg-black border border-white/30'}`} />
+          ))}
+        </div>
+      )}
+      <p className="flex items-baseline gap-1.5">
+        <span className="text-5xl font-semibold tracking-tight tabular-nums">{p.price}</span>
+        <span className={`text-sm ${p.highlight ? 'text-mute' : 'text-paper/60'}`}>{t.currency}</span>
+      </p>
+      <ul className="space-y-2.5 text-sm flex-1">
+        {p.features.map((f) => (
+          <li key={f} className="flex items-start gap-2.5">
+            <Check className={`w-4 h-4 mt-0.5 shrink-0 ${p.highlight ? 'text-ink' : 'text-gold'}`} />
+            <span>{f}</span>
+          </li>
+        ))}
+      </ul>
+      <a
+        href="#order"
+        onClick={onChoose}
+        className={`inline-flex items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold transition hover:-translate-y-px ${
+          p.highlight
+            ? 'bg-ink text-paper hover:bg-ink-soft'
+            : 'bg-gold text-ink hover:shadow-[0_0_0_1px_#F5C400,0_12px_28px_-12px_rgba(245,196,0,0.7)]'
+        }`}
+      >
+        {t.choose}
+      </a>
+    </div>
+  )
+}
 
 const BARS = [30, 45, 38, 60, 52, 75, 68, 90, 64, 80, 55, 70, 95, 85]
 
@@ -337,6 +493,10 @@ function AccountMenu({ t }) {
             <span className="text-sm font-semibold">{t.menuPersonal}</span>
             <span className="text-xs text-mute">{t.menuPersonalSub}</span>
           </a>
+          <a href="/admin" className={item}>
+            <span className="text-sm font-semibold">Admin</span>
+            <span className="text-xs text-mute">Wasla</span>
+          </a>
         </div>
       )}
     </div>
@@ -356,11 +516,64 @@ export default function Home() {
   const t = STRINGS[lang]
   useScrollReveal([lang])
   const admin = useAdminStatus()
-  const [form, setForm] = useState({ name: '', venue: '', city: '', pack: 'Pro', message: '' })
+  const site = useSiteData()
+  const O = ORDER[lang]
+  const whatsapp = (site.whatsapp || WHATSAPP_NUMBER).replace(/\D/g, '')
+  const waLink = (text) => `https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`
 
-  const submitOrder = (e) => {
+  // packs come from the database (editable in the admin); the built-in ones are the fallback
+  const fromRow = (row) => ({
+    id: row.name,
+    forWho: lang === 'fr' ? row.for_who_fr : row.for_who_en,
+    price: String(+row.price),
+    cards: row.cards_count,
+    features: (lang === 'fr' ? row.features_fr : row.features_en) || [],
+    highlight: row.highlight,
+  })
+  const dbBusiness = site.packs ? site.packs.filter((r) => r.kind === 'business') : []
+  const businessPacks = dbBusiness.length ? dbBusiness.map(fromRow) : t.packs
+  const personalPacks = site.packs ? site.packs.filter((r) => r.kind === 'personal').map(fromRow) : []
+
+  const [order, setOrder] = useState(EMPTY_ORDER)
+  const [orderState, setOrderState] = useState({ busy: false, done: null })
+  const setField = (k, v) => setOrder((o) => ({ ...o, [k]: v }))
+  const choosePack = (type, id) => setOrder((o) => ({ ...o, type, pack: id }))
+
+  const packList = order.type === 'business' ? [...businessPacks, { id: 'Chain', price: '' }] : personalPacks
+  const currentPack = packList.find((p) => p.id === order.pack) || packList[0]
+
+  const submitOrder = async (e) => {
     e.preventDefault()
-    window.open(waLink(t.orderMsg(form)), '_blank', 'noopener')
+    if (order.company) return // hidden field filled in: a robot
+    const ref = Math.random().toString(36).slice(2, 8).toUpperCase()
+    const packName = currentPack ? currentPack.id : order.pack
+    const price = currentPack ? currentPack.price : ''
+    const link = waLink(buildOrderMessage(lang, { ...order, pack: packName, price, ref }))
+    window.open(link, '_blank', 'noopener')
+    setOrderState({ busy: true, done: null })
+    const biz = order.type === 'business'
+    // saved in the database too, so no order is ever lost (errors are ignored: WhatsApp still gets it)
+    await supabase.from('orders').insert({
+      reference: ref,
+      kind: order.type,
+      pack_name: packName,
+      price_text: price ? `${price} ${O.currency}` : '',
+      lang,
+      customer_name: order.name,
+      phone: order.phone,
+      email: order.email,
+      business_name: biz ? order.venue : '',
+      city: biz ? order.city : '',
+      address: biz ? order.address : '',
+      google_link: biz ? order.google : '',
+      instagram: biz ? order.instagram : '',
+      venue_whatsapp: biz ? order.venueWa : '',
+      role_title: biz ? '' : order.role,
+      main_link: biz ? '' : order.mainLink,
+      wanted_slug: biz ? '' : order.wantedSlug,
+      message: order.message,
+    })
+    setOrderState({ busy: false, done: { ref, link } })
   }
 
   return (
@@ -594,14 +807,7 @@ export default function Home() {
               fill="none"
               aria-hidden="true"
             >
-              <path
-                className="arc-draw"
-                pathLength="1"
-                d="M 40 300 A 190 190 0 1 1 330 330"
-                stroke="#F5C400"
-                strokeWidth="3"
-                strokeLinecap="round"
-              />
+              <path className="arc-draw" pathLength="1" d="M 40 300 A 190 190 0 1 1 330 330" stroke="#F5C400" strokeWidth="3" strokeLinecap="round" />
             </svg>
 
             <div className="relative z-10 max-w-2xl mb-14">
@@ -615,57 +821,8 @@ export default function Home() {
             </div>
 
             <div className="relative z-10 grid md:grid-cols-3 gap-5 items-stretch">
-              {t.packs.map((p, i) => (
-                <div
-                  key={p.id}
-                  style={{ '--i': i }}
-                  className={`stagger relative rounded-3xl p-7 flex flex-col gap-6 transition duration-300 hover:-translate-y-1 ${
-                    p.highlight
-                      ? 'bg-paper text-ink ring-2 ring-gold shadow-[0_30px_70px_-30px_rgba(245,196,0,0.45)]'
-                      : 'bg-white/[0.04] border border-white/10 text-paper hover:border-gold/60'
-                  }`}
-                >
-                  {p.highlight && (
-                    <span className="absolute -top-3 left-7 rounded-full bg-gold text-ink text-xs font-semibold px-3 py-1">
-                      {t.recommended}
-                    </span>
-                  )}
-                  <div>
-                    <h3 className="text-xl font-semibold tracking-tight">{p.id}</h3>
-                    <p className={`text-sm mt-1 ${p.highlight ? 'text-mute' : 'text-paper/60'}`}>{p.forWho}</p>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5" aria-hidden="true">
-                    {Array.from({ length: p.cards }).map((_, k) => (
-                      <span
-                        key={k}
-                        className={`block w-6 h-4 rounded-[4px] ${p.highlight ? 'bg-ink' : 'bg-black border border-white/30'}`}
-                      />
-                    ))}
-                  </div>
-                  <p className="flex items-baseline gap-1.5">
-                    <span className="text-5xl font-semibold tracking-tight tabular-nums">{p.price}</span>
-                    <span className={`text-sm ${p.highlight ? 'text-mute' : 'text-paper/60'}`}>{t.currency}</span>
-                  </p>
-                  <ul className="space-y-2.5 text-sm flex-1">
-                    {p.features.map((f) => (
-                      <li key={f} className="flex items-start gap-2.5">
-                        <Check className={`w-4 h-4 mt-0.5 shrink-0 ${p.highlight ? 'text-ink' : 'text-gold'}`} />
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <a
-                    href="#order"
-                    onClick={() => setForm((f) => ({ ...f, pack: p.id }))}
-                    className={`inline-flex items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold transition hover:-translate-y-px ${
-                      p.highlight
-                        ? 'bg-ink text-paper hover:bg-ink-soft'
-                        : 'bg-gold text-ink hover:shadow-[0_0_0_1px_#F5C400,0_12px_28px_-12px_rgba(245,196,0,0.7)]'
-                    }`}
-                  >
-                    {t.choose}
-                  </a>
-                </div>
+              {businessPacks.map((p, i) => (
+                <PackCard key={p.id} p={p} i={i} t={t} onChoose={() => choosePack('business', p.id)} />
               ))}
             </div>
 
@@ -673,20 +830,27 @@ export default function Home() {
               <p className="text-paper/70">{t.chain}</p>
               <a
                 href="#order"
-                onClick={() => setForm((f) => ({ ...f, pack: 'Chain' }))}
+                onClick={() => choosePack('business', 'Chain')}
                 className="inline-flex items-center justify-center rounded-full border border-paper/30 text-paper px-4 py-2 text-xs font-semibold transition hover:border-gold"
               >
                 {t.order}
               </a>
             </div>
 
+            {personalPacks.length > 0 && (
+              <div className="relative z-10 mt-16">
+                <h3 className="text-2xl md:text-3xl font-semibold tracking-tight mb-6">{O.personalHeading}</h3>
+                <div className="grid md:grid-cols-3 gap-5 items-stretch">
+                  {personalPacks.map((p, i) => (
+                    <PackCard key={p.id} p={p} i={i} t={t} onChoose={() => choosePack('personal', p.id)} />
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="relative z-10 mt-8 grid md:grid-cols-3 gap-5">
               {t.extras.map((x, i) => (
-                <div
-                  key={x.text}
-                  style={{ '--i': i + 3 }}
-                  className="stagger rounded-2xl border border-white/10 p-5 flex items-start gap-4"
-                >
+                <div key={x.text} style={{ '--i': i + 3 }} className="stagger rounded-2xl border border-white/10 p-5 flex items-start gap-4">
                   <p className="shrink-0">
                     <span className="text-3xl font-semibold tabular-nums text-gold">{x.big}</span>
                     <span className="block text-xs text-paper/50 mt-0.5">{x.unit}</span>
@@ -709,63 +873,134 @@ export default function Home() {
               </h2>
               <p className="text-mute text-lg leading-relaxed max-w-md">{t.orderText}</p>
             </div>
-            <form onSubmit={submitOrder} className="panel space-y-4">
-              <label className="block">
-                <span className="mb-1 block text-xs text-mute">{t.fName}</span>
-                <input
-                  required
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="field"
-                />
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="block">
-                  <span className="mb-1 block text-xs text-mute">{t.fVenue}</span>
-                  <input
-                    required
-                    value={form.venue}
-                    onChange={(e) => setForm({ ...form, venue: e.target.value })}
-                    className="field"
-                  />
-                </label>
-                <label className="block">
-                  <span className="mb-1 block text-xs text-mute">{t.fCity}</span>
-                  <input
-                    value={form.city}
-                    onChange={(e) => setForm({ ...form, city: e.target.value })}
-                    className="field"
-                  />
-                </label>
+
+            {orderState.done ? (
+              <div className="panel space-y-4">
+                <h3 className="text-xl font-semibold tracking-tight">{O.thanksTitle}</h3>
+                <p className="text-mute leading-relaxed">{O.thanksText}</p>
+                <p className="text-sm">
+                  {O.ref}: <span className="font-mono font-semibold">{orderState.done.ref}</span>
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <a href={orderState.done.link} target="_blank" rel="noopener noreferrer" className="btn-primary">
+                    {O.reopen}
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOrder(EMPTY_ORDER)
+                      setOrderState({ busy: false, done: null })
+                    }}
+                    className="btn-ghost"
+                  >
+                    {O.again}
+                  </button>
+                </div>
               </div>
-              <label className="block">
-                <span className="mb-1 block text-xs text-mute">{t.fPack}</span>
-                <select
-                  value={form.pack}
-                  onChange={(e) => setForm({ ...form, pack: e.target.value })}
-                  className="field"
-                >
-                  {t.packs.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.id} ({p.price} {t.currency})
-                    </option>
+            ) : (
+              <form onSubmit={submitOrder} className="panel space-y-4">
+                <div className="grid grid-cols-2 gap-2 rounded-full bg-soft p-1">
+                  {[
+                    ['business', O.forBusiness],
+                    ['personal', O.forPersonal],
+                  ].map(([type, label]) => (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => setField('type', type)}
+                      className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                        order.type === type ? 'bg-ink text-paper' : 'text-mute hover:text-ink'
+                      }`}
+                    >
+                      {label}
+                    </button>
                   ))}
-                  <option value="Chain">{t.fChain}</option>
-                </select>
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-xs text-mute">{t.fMessage}</span>
-                <textarea
-                  rows={3}
-                  value={form.message}
-                  onChange={(e) => setForm({ ...form, message: e.target.value })}
-                  className="field resize-none"
+                </div>
+
+                <OField label={O.pack}>
+                  <select value={currentPack ? currentPack.id : ''} onChange={(e) => setField('pack', e.target.value)} className="field">
+                    {packList.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.id === 'Chain' ? O.chain : `${p.id} (${p.price} ${O.currency})`}
+                      </option>
+                    ))}
+                  </select>
+                </OField>
+
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <OField label={O.name}>
+                    <input required maxLength={120} value={order.name} onChange={(e) => setField('name', e.target.value)} className="field" />
+                  </OField>
+                  <OField label={O.phone}>
+                    <input required={order.type === 'business'} maxLength={40} value={order.phone} onChange={(e) => setField('phone', e.target.value)} className="field" />
+                  </OField>
+                </div>
+
+                {order.type === 'business' ? (
+                  <>
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      <OField label={O.venue}>
+                        <input required maxLength={160} value={order.venue} onChange={(e) => setField('venue', e.target.value)} className="field" />
+                      </OField>
+                      <OField label={O.city}>
+                        <input required maxLength={120} value={order.city} onChange={(e) => setField('city', e.target.value)} className="field" />
+                      </OField>
+                    </div>
+                    <OField label={O.address}>
+                      <input required maxLength={300} value={order.address} onChange={(e) => setField('address', e.target.value)} className="field" />
+                    </OField>
+                    <OField label={O.google}>
+                      <input maxLength={500} value={order.google} onChange={(e) => setField('google', e.target.value)} className="field" />
+                    </OField>
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      <OField label={O.instagram}>
+                        <input maxLength={200} value={order.instagram} onChange={(e) => setField('instagram', e.target.value)} className="field" />
+                      </OField>
+                      <OField label={O.venueWa}>
+                        <input maxLength={40} value={order.venueWa} onChange={(e) => setField('venueWa', e.target.value)} className="field" />
+                      </OField>
+                    </div>
+                    <OField label={O.email}>
+                      <input type="email" maxLength={160} value={order.email} onChange={(e) => setField('email', e.target.value)} className="field" />
+                    </OField>
+                  </>
+                ) : (
+                  <>
+                    <OField label={O.emailLogin}>
+                      <input required type="email" maxLength={160} value={order.email} onChange={(e) => setField('email', e.target.value)} className="field" />
+                    </OField>
+                    <OField label={O.role}>
+                      <input maxLength={120} value={order.role} onChange={(e) => setField('role', e.target.value)} className="field" />
+                    </OField>
+                    <OField label={O.mainLink}>
+                      <input required maxLength={500} value={order.mainLink} onChange={(e) => setField('mainLink', e.target.value)} className="field" />
+                    </OField>
+                    <OField label={O.wantedSlug}>
+                      <input maxLength={60} value={order.wantedSlug} onChange={(e) => setField('wantedSlug', e.target.value)} className="field" placeholder="karim-trabelsi" />
+                    </OField>
+                  </>
+                )}
+
+                <OField label={O.message}>
+                  <textarea rows={3} maxLength={1000} value={order.message} onChange={(e) => setField('message', e.target.value)} className="field resize-none" />
+                </OField>
+
+                {/* hidden trap for robots */}
+                <input
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  name="company"
+                  value={order.company}
+                  onChange={(e) => setField('company', e.target.value)}
+                  className="hidden"
                 />
-              </label>
-              <button type="submit" className="btn-primary w-full">
-                {t.send}
-              </button>
-            </form>
+
+                <button type="submit" disabled={orderState.busy} className="btn-primary w-full">
+                  {O.send}
+                </button>
+              </form>
+            )}
           </div>
         </Section>
       </div>
@@ -807,11 +1042,9 @@ export default function Home() {
             <a href="/personal" className="hover:text-gold transition">
               {t.menuPersonal}
             </a>
-            {admin.isAdmin && (
-              <a href="/admin" className="text-gold hover:underline">
-                Admin
-              </a>
-            )}
+            <a href="/admin" className="hover:text-gold transition">
+              Admin
+            </a>
             <a href={waLink('Bonjour Wasla NFC')} target="_blank" rel="noopener noreferrer" className="hover:text-gold transition">
               WhatsApp
             </a>

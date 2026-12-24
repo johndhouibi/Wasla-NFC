@@ -3,6 +3,7 @@ import { LogOut } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { AuthShell, Brand, ArcBg, Kpi } from '../components/DashShell.jsx';
 import useAdminStatus from '../lib/useAdminStatus.js';
+import AccessDenied from '../components/AccessDenied.jsx';
 
 const STRINGS = {
   fr: {
@@ -14,6 +15,9 @@ const STRINGS = {
     signOut: 'Déconnexion',
     loading: 'Chargement...',
     noBusiness: "Aucun établissement n'est lié à ce compte. Contactez Wasla.",
+    denied: 'Accès refusé',
+    deniedText: "Cet espace est réservé aux propriétaires d'établissements. Si vous avez une carte personnelle, utilisez votre espace personnel.",
+    goPersonal: 'Ma carte personnelle',
     allVenues: 'Tous les établissements',
     d7: '7 derniers jours',
     d30: '30 derniers jours',
@@ -62,6 +66,9 @@ const STRINGS = {
     signOut: 'Sign out',
     loading: 'Loading...',
     noBusiness: 'No venue is linked to this account. Contact Wasla.',
+    denied: 'Access denied',
+    deniedText: 'This area is for venue owners. If you have a personal card, use your personal area.',
+    goPersonal: 'My personal card',
     allVenues: 'All venues',
     d7: 'Last 7 days',
     d30: 'Last 30 days',
@@ -146,6 +153,7 @@ export default function OwnerDashboard() {
   const [authError, setAuthError] = useState('');
 
   const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [businesses, setBusinesses] = useState([]);
   const [cards, setCards] = useState([]);
   const [events, setEvents] = useState([]);
@@ -178,6 +186,7 @@ export default function OwnerDashboard() {
     if (own.error) {
       notify('error', `${t.loadError}: ${own.error.message}`);
       setLoading(false);
+      setLoaded(true);
       return;
     }
     const ids = [...new Set((own.data || []).map((r) => String(r.business_id)))];
@@ -187,6 +196,7 @@ export default function OwnerDashboard() {
       setEvents([]);
       setHolders({});
       setLoading(false);
+      setLoaded(true);
       return;
     }
 
@@ -220,9 +230,11 @@ export default function OwnerDashboard() {
     setEvents(evt.data || []);
     setHolders(holderMap);
     setLoading(false);
+      setLoaded(true);
   };
 
   useEffect(() => {
+    setLoaded(false);
     if (session) loadData();
   }, [session]);
 
@@ -391,6 +403,12 @@ export default function OwnerDashboard() {
         </form>
       </AuthShell>
     );
+  }
+
+  if (loaded && businesses.length === 0) {
+    const links = [{ href: '/personal', label: t.goPersonal }];
+    if (admin.isAdmin) links.push({ href: '/admin', label: 'Admin' });
+    return <AccessDenied title={t.denied} text={t.deniedText} links={links} signOutLabel={t.signOut} />;
   }
 
   const kpis = [

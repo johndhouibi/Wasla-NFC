@@ -6,6 +6,8 @@ import CustomerTapPage from './pages/CustomerTapPage.jsx'
 import PersonalCardPage from './pages/PersonalCardPage.jsx'
 import PersonalProfileEditor from './pages/PersonalProfileEditor.jsx'
 import useAdminStatus from './lib/useAdminStatus.js'
+import AdminLogin from './pages/AdminLogin.jsx'
+import AccessDenied from './components/AccessDenied.jsx'
 
 function NotFound() {
   return (
@@ -15,12 +17,20 @@ function NotFound() {
   )
 }
 
-// Everyone except the admin account sees an ordinary "page not found" here:
-// no login form, no hint that an admin area exists.
+// /admin has its own login. Any account that is not the admin gets "Access denied".
 function AdminRoute() {
-  const { loading, isAdmin } = useAdminStatus()
+  const { loading, session, isAdmin } = useAdminStatus()
   if (loading) return <div className="min-h-screen bg-page" />
-  if (!isAdmin) return <NotFound />
+  if (!session) return <AdminLogin />
+  if (!isAdmin) {
+    return (
+      <AccessDenied
+        title="Access denied"
+        text="This area is reserved for the Wasla administrator."
+        links={[{ href: '/', label: 'Back to the website' }]}
+      />
+    )
+  }
   return <AdminDashboard />
 }
 
