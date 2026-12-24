@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Star, MessageCircle, Check, Smartphone, MousePointerClick, BarChart3, ChevronDown } from 'lucide-react'
+import { Star, MessageCircle, Check, Smartphone, MousePointerClick, BarChart3, ChevronDown, User } from 'lucide-react'
 import { WHATSAPP_NUMBER } from '../siteConfig.js'
 import Reveal from '../components/Reveal.jsx'
 import useScrollReveal from '../lib/useScrollReveal.js'
@@ -478,13 +478,21 @@ function AccountMenu({ t }) {
   const item = 'flex flex-col rounded-xl px-3 py-2.5 transition hover:bg-soft'
 
   return (
-    <div ref={ref} className="relative hidden sm:block">
+    <div ref={ref} className="relative">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="btn-ghost">
-        {t.client}
+        <User className="w-4 h-4 sm:hidden" />
+        <span className="hidden sm:inline">{t.client}</span>
         <ChevronDown className={`w-3.5 h-3.5 transition ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <div className="absolute right-0 mt-2 w-60 rounded-2xl border border-line bg-paper p-2 shadow-[0_20px_50px_-25px_rgba(0,0,0,0.35)] z-50">
+        <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-line bg-paper p-2 shadow-[0_20px_50px_-25px_rgba(0,0,0,0.35)] z-50">
+          <div className="lg:hidden border-b border-line pb-2 mb-2">
+            {Object.entries(t.nav).map(([key, label]) => (
+              <a key={key} href={`#${key}`} onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2 text-sm hover:bg-soft">
+                {label}
+              </a>
+            ))}
+          </div>
           <a href="/owner" className={item}>
             <span className="text-sm font-semibold">{t.menuVenue}</span>
             <span className="text-xs text-mute">{t.menuVenueSub}</span>
@@ -492,10 +500,6 @@ function AccountMenu({ t }) {
           <a href="/personal" className={item}>
             <span className="text-sm font-semibold">{t.menuPersonal}</span>
             <span className="text-xs text-mute">{t.menuPersonalSub}</span>
-          </a>
-          <a href="/admin" className={item}>
-            <span className="text-sm font-semibold">Admin</span>
-            <span className="text-xs text-mute">Wasla</span>
           </a>
         </div>
       )}
@@ -514,9 +518,9 @@ function Section({ id, className = '', children }) {
 export default function Home() {
   const [lang, setLang] = useState(detectLang)
   const t = STRINGS[lang]
-  useScrollReveal([lang])
   const admin = useAdminStatus()
   const site = useSiteData()
+  useScrollReveal([lang, site.packs])
   const O = ORDER[lang]
   const whatsapp = (site.whatsapp || WHATSAPP_NUMBER).replace(/\D/g, '')
   const waLink = (text) => `https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`
@@ -580,8 +584,8 @@ export default function Home() {
     <div id="top" className="site min-h-screen bg-page text-ink">
       {/* Header */}
       <header className="sticky top-0 z-40 bg-page/85 backdrop-blur border-b border-line">
-        <div className="max-w-6xl mx-auto px-6 md:px-12 h-16 flex items-center justify-between gap-4">
-          <a href="#top" className="inline-flex items-center gap-2.5 text-lg font-semibold tracking-tight">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 md:px-12 h-16 flex items-center justify-between gap-2 sm:gap-4">
+          <a href="#top" className="inline-flex items-center gap-2 sm:gap-2.5 text-base sm:text-lg font-semibold tracking-tight">
             <RingsMark animate className="w-9 h-[21px]" />
             <span>Wasla NFC</span>
           </a>
@@ -617,7 +621,7 @@ export default function Home() {
       <Section className="py-16 md:py-28">
         <div className="relative grid md:grid-cols-2 gap-14 items-center">
           <svg
-            className="pointer-events-none absolute -right-24 top-1/2 -translate-y-1/2 w-[34rem] h-[34rem] opacity-90 hidden md:block"
+            className="pointer-events-none absolute -right-40 md:-right-24 top-1/2 -translate-y-1/2 w-[30rem] md:w-[34rem] h-[30rem] md:h-[34rem] opacity-40 md:opacity-90"
             viewBox="0 0 400 400"
             fill="none"
             aria-hidden="true"
@@ -632,11 +636,11 @@ export default function Home() {
             />
           </svg>
           <div className="relative z-10 space-y-7">
-            <h1 className="text-5xl md:text-7xl font-semibold tracking-tight leading-[1.02]">
+            <h1 style={{ '--i': 0 }} className="enter text-5xl md:text-7xl font-semibold tracking-tight leading-[1.02]">
               <Highlight text={t.heroTitle} word={t.heroHighlight} />
             </h1>
-            <p className="text-paper/70 text-lg leading-relaxed max-w-md">{t.heroText}</p>
-            <div className="flex flex-wrap gap-3">
+            <p style={{ '--i': 1 }} className="enter text-paper/70 text-lg leading-relaxed max-w-md">{t.heroText}</p>
+            <div style={{ '--i': 2 }} className="enter flex flex-wrap gap-3">
               <a
                 href="#pricing"
                 className="inline-flex items-center justify-center rounded-full bg-gold text-ink px-5 py-2.5 text-sm font-semibold transition hover:-translate-y-px hover:shadow-[0_0_0_1px_#F5C400,0_12px_28px_-12px_rgba(245,196,0,0.7)]"
@@ -652,7 +656,7 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="relative z-10 w-full max-w-sm mx-auto">
+          <div style={{ '--i': 3 }} className="enter relative z-10 w-full max-w-sm mx-auto">
             <div className="card-float panel rounded-[2rem] p-7 space-y-5 text-ink shadow-[0_40px_80px_-30px_rgba(245,196,0,0.28)]">
               <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-semibold shadow-md bg-[#D97706] text-black">
                 CE
@@ -802,7 +806,7 @@ export default function Home() {
         <Section id="pricing" className="py-16 md:py-24">
           <div className="relative">
             <svg
-              className="pointer-events-none absolute -left-44 -top-44 w-[34rem] h-[34rem] opacity-80 hidden md:block"
+              className="pointer-events-none absolute -left-44 -top-44 w-[34rem] h-[34rem] opacity-30 md:opacity-80"
               viewBox="0 0 400 400"
               fill="none"
               aria-hidden="true"
@@ -1042,9 +1046,11 @@ export default function Home() {
             <a href="/personal" className="hover:text-gold transition">
               {t.menuPersonal}
             </a>
-            <a href="/admin" className="hover:text-gold transition">
-              Admin
-            </a>
+            {admin.isAdmin && (
+              <a href="/admin" className="text-gold hover:underline">
+                Admin
+              </a>
+            )}
             <a href={waLink('Bonjour Wasla NFC')} target="_blank" rel="noopener noreferrer" className="hover:text-gold transition">
               WhatsApp
             </a>
